@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Discover local volunteer opportunities around Katy and Cinco Ranch.">
+  <title>NeighborHelp | Katy Volunteer Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="data.js" defer></script>
+  <script src="storage.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main sidebar">
+      <a class="brand" href="#" aria-label="NeighborHelp dashboard">
+        <span class="brand-mark" aria-hidden="true">N</span>
+        <span>NeighborHelp</span>
+      </a>
+
+      <div class="sidebar-location">
+        <span aria-hidden="true">⌖</span>
+        <span>Katy &amp; Cinco Ranch, TX</span>
+      </div>
+
+      <p class="sidebar-label">YOUR DASHBOARD</p>
+      <nav class="sidebar-nav" aria-label="Dashboard views">
+        <button class="nav-item is-active" type="button" data-view-target="discover" aria-current="page">
+          <span class="nav-icon" aria-hidden="true">◈</span>
+          <span>Discover</span>
+        </button>
+        <button class="nav-item" type="button" data-view-target="shifts">
+          <span class="nav-icon" aria-hidden="true">✓</span>
+          <span>My Shifts</span>
+          <span class="nav-count" id="shift-nav-count">0</span>
+        </button>
+        <button class="nav-item" type="button" data-view-target="calendar">
+          <span class="nav-icon" aria-hidden="true">▦</span>
+          <span>Calendar</span>
+        </button>
+        <button class="nav-item" type="button" data-view-target="map">
+          <span class="nav-icon" aria-hidden="true">⌖</span>
+          <span>Map</span>
+        </button>
+        <button class="nav-item" type="button" data-view-target="post">
+          <span class="nav-icon" aria-hidden="true">＋</span>
+          <span>Post Opportunity</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-card">
+        <span class="sidebar-card-icon" aria-hidden="true">✦</span>
+        <strong>Good neighbors, stronger community.</strong>
+        <p>Every hour you give helps Katy show up for one another.</p>
+      </div>
+
+      <p class="sidebar-footer">An independent community project</p>
+    </aside>
+
+    <main class="main-content">
+      <a class="brand mobile-brand" href="#" aria-label="NeighborHelp dashboard">
+        <span class="brand-mark" aria-hidden="true">N</span>
+        <span>NeighborHelp</span>
+      </a>
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">LOCAL VOLUNTEER DASHBOARD</p>
+          <h1>Katy &amp; Cinco Ranch</h1>
+        </div>
+        <div class="topbar-tag"><span class="status-dot"></span> Neighbor-powered</div>
+      </header>
+
+      <p class="app-status" id="app-status" role="status" aria-live="polite"></p>
+
+      <section class="summary-grid" aria-label="Dashboard summary">
+        <article class="summary-card">
+          <span class="summary-icon summary-icon-green" aria-hidden="true">▦</span>
+          <div>
+            <p>Total Opportunities</p>
+            <strong id="stat-opportunities">0</strong>
+          </div>
+          <span class="summary-foot">around Katy</span>
+        </article>
+        <article class="summary-card">
+          <span class="summary-icon summary-icon-peach" aria-hidden="true">♡</span>
+          <div>
+            <p>Local Nonprofits</p>
+            <strong id="stat-nonprofits">0</strong>
+          </div>
+          <span class="summary-foot">plus community partners</span>
+        </article>
+        <article class="summary-card summary-card-hours">
+          <span class="summary-icon summary-icon-blue" aria-hidden="true">◷</span>
+          <div>
+            <p>My Planned Hours</p>
+            <strong><span id="stat-hours">0</span><small> hrs</small></strong>
+          </div>
+          <span class="summary-foot">from your saved shifts</span>
+        </article>
+      </section>
+
+      <section class="view-panel" id="view-discover" data-view="discover" aria-labelledby="discover-title">
+        <div class="view-heading">
+          <div>
+            <p class="eyebrow">Find your next way to help</p>
+            <h2 id="discover-title">Discover opportunities</h2>
+            <p>Find a local shift, invite your crew, and make an impact close to home.</p>
+          </div>
+        </div>
+
+        <div class="signup-type-guide" aria-label="How opportunity signups work">
+          <article class="signup-type-card">
+            <strong>Community opportunities</strong>
+            <p>Follow the organizer’s instructions to sign up. Availability is managed by the organization.</p>
+          </article>
+          <article class="signup-type-card signup-type-card-managed">
+            <strong>Plan your shifts</strong>
+            <p>Save opportunities to My Shifts to keep track of your volunteer plans and hours.</p>
+          </article>
+        </div>
+
+        <div class="discover-toolbar">
+          <label class="search-box" for="opportunity-search">
+            <span aria-hidden="true">⌕</span>
+            <input id="opportunity-search" type="search" placeholder="Search opportunities or organizations">
+          </label>
+          <form class="zip-search" id="zip-form">
+            <label class="visually-hidden" for="visitor-zip">Katy ZIP code</label>
+            <input id="visitor-zip" type="text" inputmode="numeric" autocomplete="postal-code"
+              maxlength="5" placeholder="Katy ZIP" aria-describedby="zip-help zip-status">
+            <button type="submit">Find nearby</button>
+          </form>
+        </div>
+        <div class="zip-feedback">
+          <p id="zip-help">Optional: sort by approximate distance using a Katy ZIP code.</p>
+          <p id="zip-status" role="status" aria-live="polite"></p>
+          <button type="button" id="clear-zip" hidden>Clear ZIP</button>
+        </div>
+
+        <div class="filter-row">
+          <span class="filter-label">Browse by cause</span>
+          <div class="filter-buttons" id="category-filters" role="group" aria-label="Filter by volunteer category">
+            <button class="filter-button is-selected" type="button" data-category="all" aria-pressed="true">All causes</button>
+            <button class="filter-button" type="button" data-category="food" aria-pressed="false">Food &amp; essentials</button>
+            <button class="filter-button" type="button" data-category="housing" aria-pressed="false">Housing</button>
+            <button class="filter-button" type="button" data-category="clothing" aria-pressed="false">Clothing</button>
+            <button class="filter-button" type="button" data-category="community" aria-pressed="false">Community</button>
+            <button class="filter-button" type="button" data-category="library" aria-pressed="false">Education</button>
+          </div>
+        </div>
+
+        <div class="listing-heading">
+          <h3>Opportunities near you</h3>
+          <p id="result-count" aria-live="polite"></p>
+        </div>
+        <div class="opportunity-grid" id="opportunity-list"></div>
+        <div class="empty-state" id="discover-empty" hidden>
+          <span aria-hidden="true">⌕</span>
+          <h3>No matching opportunities</h3>
+          <p>Try another search or choose a different cause.</p>
+        </div>
+      </section>
+
+      <section class="view-panel" id="view-shifts" data-view="shifts" aria-labelledby="shifts-title" hidden>
+        <div class="view-heading">
+          <div>
+            <p class="eyebrow">Your community game plan</p>
+            <h2 id="shifts-title">My Shifts</h2>
+            <p>Keep track of the opportunities you plan to take on.</p>
+          </div>
+          <div class="hours-pill"><span id="planned-hours-view">0</span> planned hours</div>
+        </div>
+        <div class="opportunity-grid" id="shifts-list"></div>
+        <div class="empty-state" id="shifts-empty">
+          <span aria-hidden="true">✦</span>
+          <h3>Your next chapter starts here</h3>
+          <p>Save an opportunity from Discover and it will show up here.</p>
+          <button class="button-primary" type="button" data-view-target="discover">Explore opportunities</button>
+        </div>
+      </section>
+
+      <section class="view-panel" id="view-calendar" data-view="calendar" aria-labelledby="calendar-title" hidden>
+        <div class="view-heading">
+          <div>
+            <p class="eyebrow">Your personal plan</p>
+            <h2 id="calendar-title">Volunteer calendar</h2>
+            <p>Planned shifts you date will appear here. These are personal reminders, not confirmed bookings.</p>
+          </div>
+          <div class="calendar-controls">
+            <button type="button" id="calendar-previous" aria-label="Previous month">‹</button>
+            <strong id="calendar-month"></strong>
+            <button type="button" id="calendar-next" aria-label="Next month">›</button>
+          </div>
+        </div>
+        <div class="calendar-shell">
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          </div>
+          <div class="calendar-grid" id="calendar-grid" role="grid" aria-label="Planned volunteer shifts by date"></div>
+        </div>
+        <div class="calendar-empty empty-state" id="calendar-empty">
+          <span aria-hidden="true">▦</span>
+          <h3>No planned dates this month</h3>
+          <p>Save an opportunity to My Shifts, then choose a personal reminder date in its details.</p>
+        </div>
+        <div class="calendar-legend">
+          <span class="legend-dot"></span>
+          <span>Your planned dates · choose a shift from Discover to add one</span>
+        </div>
+      </section>
+
+      <section class="view-panel" id="view-map" data-view="map" aria-labelledby="map-title" hidden>
+        <div class="view-heading">
+          <div>
+            <p class="eyebrow">Katy &amp; Cinco Ranch</p>
+            <h2 id="map-title">Opportunity map</h2>
+            <p>Explore local volunteer spots. Select a pin to see details, or open directions when you’re ready.</p>
+          </div>
+        </div>
+        <div class="map-controls">
+          <label for="map-category-filter">Show cause
+            <select id="map-category-filter">
+              <option value="all">All causes</option>
+              <option value="food">Food &amp; essentials</option>
+              <option value="housing">Housing</option>
+              <option value="clothing">Clothing</option>
+              <option value="community">Community</option>
+              <option value="library">Education</option>
+            </select>
+          </label>
+          <p id="map-result-count" aria-live="polite"></p>
+        </div>
+        <div class="map-layout">
+          <div class="map-canvas" id="map-canvas" aria-label="Schematic map of volunteer partner locations"></div>
+          <div class="map-side-panel">
+            <section class="map-selection" id="map-selection" aria-live="polite" hidden>
+              <p class="map-selection-category" id="map-selection-category"></p>
+              <h3 id="map-selection-title"></h3>
+              <p class="map-selection-organization" id="map-selection-organization"></p>
+              <p class="map-selection-address" id="map-selection-address"></p>
+              <div class="map-selection-actions">
+                <button class="button-primary" id="map-view-details" type="button">View opportunity</button>
+                <a class="button-secondary" id="map-get-directions" target="_blank" rel="noopener noreferrer">Directions ↗</a>
+              </div>
+            </section>
+            <div class="map-location-list" id="map-location-list" role="group" aria-label="Map locations"></div>
+          </div>
+        </div>
+        <p class="map-disclaimer">Illustrated local map; no map service or API is used. Pins use saved coordinates and are approximate. Directions open Google Maps; Katy Responds shares its exact project address after registration.</p>
+      </section>
+
+      <section class="view-panel" id="view-post" data-view="post" aria-labelledby="post-title" hidden>
+        <div class="view-heading">
+          <div>
+            <p class="eyebrow">Share a way to pitch in</p>
+              <h2 id="post-title">Post an opportunity</h2>
+              <p>Share a volunteer opportunity with the Katy community. Submissions are reviewed before they appear on Discover.</p>
+          </div>
+        </div>
+
+        <div class="review-notice">
+          <strong>Opportunities are reviewed before they are published.</strong>
+          <p>Use this form to share volunteer roles hosted by local organizations. Volunteers will follow the organizer’s instructions to sign up.</p>
+          <p>Please provide accurate details and do not include private or sensitive information.</p>
+        </div>
+
+        <section class="auth-panel" aria-labelledby="auth-title">
+          <h3 id="auth-title">Sign in to submit</h3>
+          <p id="auth-description">Enter your email and we’ll send you a sign-in link. New email addresses can create an account.</p>
+          <form id="auth-form">
+            <div class="form-grid">
+              <label class="form-full">
+                Email
+                <input id="auth-email" type="email" autocomplete="email" required>
+              </label>
+            </div>
+            <p class="form-note" id="auth-status" role="status" aria-live="polite"></p>
+            <div class="form-actions">
+              <button class="button-primary" id="auth-email-link" type="submit">Email me a sign-in link</button>
+            </div>
+          </form>
+          <div id="auth-session" hidden>
+            <p id="auth-user"></p>
+            <button class="button-secondary" id="auth-sign-out" type="button">Sign out</button>
+          </div>
+        </section>
+
+        <form class="post-form" id="post-form">
+          <p class="form-note" id="auth-required-note">Sign in above to submit an opportunity.</p>
+          <div class="form-grid">
+            <label>
+              Opportunity title
+              <input name="title" type="text" maxlength="70" placeholder="e.g. Community garden workday" required>
+            </label>
+            <label>
+              Organization or group
+              <input name="organization" type="text" maxlength="70" placeholder="Who is hosting?" required>
+            </label>
+            <label>
+              Organization type
+              <select name="organizationType" required>
+                <option value="nonprofit">Nonprofit</option>
+                <option value="public">Library or public organization</option>
+                <option value="community">Neighborhood or Scout group</option>
+              </select>
+            </label>
+            <label>
+              Cause
+              <select name="category" required>
+                <option value="food">Food &amp; essentials</option>
+                <option value="housing">Housing</option>
+                <option value="clothing">Clothing</option>
+                <option value="community">Community</option>
+                <option value="library">Education</option>
+              </select>
+            </label>
+            <label>
+              Event date (optional)
+              <input name="eventDate" type="date">
+            </label>
+            <label>
+              Estimated hours
+              <input name="hours" type="number" min="0.5" max="40" step="0.5" value="2" required>
+            </label>
+            <label>
+              Location
+              <input name="location" type="text" maxlength="120" placeholder="Katy, TX or street address" required>
+            </label>
+            <label>
+              Katy ZIP for distance sorting (optional)
+              <input name="zip" type="text" inputmode="numeric" maxlength="5" placeholder="77450, 77493, etc.">
+            </label>
+            <label class="form-full">
+              Age requirements
+              <input name="ageRequirements" type="text" maxlength="160" placeholder="Include supervision rules, or say “Confirm with organizer”" required>
+            </label>
+            <label class="form-full">
+              Short description
+              <textarea name="description" rows="3" maxlength="220" placeholder="What will volunteers do?" required></textarea>
+            </label>
+            <label class="form-full">
+              More details
+              <textarea name="details" rows="4" maxlength="700" placeholder="Add helpful details, schedule notes, or what to bring." required></textarea>
+            </label>
+            <label class="form-full">
+              Official website (optional)
+              <input name="website" type="url" maxlength="240" placeholder="https://example.org">
+            </label>
+          </div>
+          <p class="form-note">Your opportunity will appear on Discover if it is approved.</p>
+          <div class="form-actions">
+            <button class="button-primary" type="submit" disabled>Submit opportunity</button>
+            <button class="button-secondary" type="reset">Clear form</button>
+          </div>
+          <p class="form-note" id="post-submit-status" role="status" aria-live="polite"></p>
+        </form>
+
+        <section class="pending-section" aria-labelledby="pending-title">
+          <div class="pending-heading">
+            <div>
+              <p class="eyebrow">Your activity</p>
+              <h3 id="pending-title">Recent submissions</h3>
+            </div>
+            <span class="pending-count" id="pending-count">0</span>
+          </div>
+          <p class="pending-explainer">Submissions from this browser appear here. Dismissing an item removes it from this list but does not cancel its review.</p>
+          <div class="pending-list" id="pending-list"></div>
+          <p class="pending-empty" id="pending-empty">You have not submitted any opportunities from this browser yet.</p>
+        </section>
+      </section>
+
+      <footer class="main-footer">
+        <span>NeighborHelp</span>
+        <span>Independent community project · Katy &amp; Cinco Ranch, Texas</span>
+      </footer>
+    </main>
+  </div>
+
+  <dialog class="opportunity-dialog" id="opportunity-dialog" aria-labelledby="dialog-title">
+    <button class="dialog-close" id="dialog-close" type="button" aria-label="Close opportunity details">×</button>
+    <p class="eyebrow" id="dialog-category"></p>
+    <h2 id="dialog-title"></h2>
+    <p class="dialog-organization" id="dialog-organization"></p>
+    <p class="dialog-management-note" id="dialog-management-note"></p>
+    <div class="dialog-facts">
+      <p><strong>Time</strong><span id="dialog-time"></span></p>
+      <p><strong>Location</strong><span id="dialog-location"></span></p>
+      <p><strong>Age requirements</strong><span id="dialog-ages"></span></p>
+    </div>
+    <p class="dialog-description" id="dialog-description"></p>
+    <p class="dialog-details" id="dialog-details"></p>
+    <a class="dialog-website" id="dialog-website" href="#" target="_blank" rel="noopener noreferrer" hidden>Visit official website <span aria-hidden="true">↗</span></a>
+    <div id="organization-signup-flow">
+      <p class="signup-step-note" id="signup-step-note">First, sign up directly with the organization using its official website link above.</p>
+      <label class="signup-confirmation" id="signup-confirmation-label" for="dialog-signup-confirmation">
+        <input id="dialog-signup-confirmation" type="checkbox" disabled>
+        <span>I completed the organization’s signup process and received any required confirmation.</span>
+      </label>
+      <p class="signup-verification-note">NeighborHelp cannot verify registrations or reserve a spot. This confirmation is your own; the organization’s website and staff control all signups and availability.</p>
+      <label class="dialog-date-label" for="dialog-date">Your planned date</label>
+      <input class="dialog-date" id="dialog-date" type="date">
+      <p class="dialog-date-note">Optional personal reminder only. Choose a date offered by the organization; this calendar does not confirm or change your official signup.</p>
+      <p class="dialog-disclaimer">Confirm eligibility, date, service-hour credit, and any changes directly with the organization. Do not rely on NeighborHelp as proof of registration.</p>
+      <button class="button-primary dialog-signup" id="dialog-signup" type="button" disabled>Add to My Shifts</button>
+      <button class="button-secondary dialog-update-date" id="dialog-update-date" type="button" disabled hidden>Update planned date</button>
+    </div>
+    <p class="managed-signup-note" id="managed-signup-note" hidden>NeighborHelp-managed event. In-app signups and shared spot counts are not active in this frontend-only prototype yet.</p>
+  </dialog>
+</body>
+</html>
