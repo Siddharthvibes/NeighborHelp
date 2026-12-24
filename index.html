@@ -1,10 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="warm-editorial">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Discover local volunteer opportunities around Katy and Cinco Ranch.">
-  <title>NeighborHelp | Katy Volunteer Dashboard</title>
+  <meta name="description" content="Connect Greater Houston Area youth with local service opportunities and community organizations.">
+  <title>ServiceConnect | Greater Houston Area Volunteer Opportunities</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="data.js" defer></script>
@@ -12,112 +15,259 @@
   <script src="app.js" defer></script>
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" aria-label="Main sidebar">
-      <a class="brand" href="#" aria-label="NeighborHelp dashboard">
-        <span class="brand-mark" aria-hidden="true">N</span>
-        <span>NeighborHelp</span>
+  <div class="app-shell" id="app-shell">
+    <button class="sidebar-scrim" id="sidebar-scrim" type="button" aria-label="Close navigation menu"></button>
+    <aside class="sidebar" id="sidebar" aria-label="Main sidebar">
+      <a class="brand" href="#" data-view-target="home" aria-label="ServiceConnect home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span class="brand-name">ServiceConnect</span>
       </a>
+      <button class="sidebar-mobile-close" id="sidebar-mobile-close" type="button" aria-label="Close navigation menu">×</button>
 
       <div class="sidebar-location">
-        <span aria-hidden="true">⌖</span>
-        <span>Katy &amp; Cinco Ranch, TX</span>
+        <svg class="sidebar-location-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"></path>
+          <circle cx="12" cy="10" r="2.5"></circle>
+        </svg>
+        <span class="sidebar-text">Greater Houston Area, TX</span>
       </div>
 
       <p class="sidebar-label">YOUR DASHBOARD</p>
       <nav class="sidebar-nav" aria-label="Dashboard views">
-        <button class="nav-item is-active" type="button" data-view-target="discover" aria-current="page">
-          <span class="nav-icon" aria-hidden="true">◈</span>
-          <span>Discover</span>
+        <button class="nav-item is-active" type="button" data-view-target="home" aria-current="page">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"></path>
+          </svg>
+          <span class="nav-label">Home</span>
+        </button>
+        <button class="nav-item" type="button" data-view-target="discover">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.8"></circle>
+            <path d="m16 16 5 5"></path>
+          </svg>
+          <span class="nav-label">Discover</span>
         </button>
         <button class="nav-item" type="button" data-view-target="shifts">
-          <span class="nav-icon" aria-hidden="true">✓</span>
-          <span>My Shifts</span>
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3.5" y="5" width="17" height="16" rx="2"></rect>
+            <path d="M8 3v4M16 3v4M7.5 13l3 3 6-6"></path>
+          </svg>
+          <span class="nav-label">My Shifts</span>
           <span class="nav-count" id="shift-nav-count">0</span>
         </button>
         <button class="nav-item" type="button" data-view-target="calendar">
-          <span class="nav-icon" aria-hidden="true">▦</span>
-          <span>Calendar</span>
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3.5" y="5" width="17" height="16" rx="2"></rect>
+            <path d="M8 3v4M16 3v4M4 10h16"></path>
+          </svg>
+          <span class="nav-label">Calendar</span>
         </button>
         <button class="nav-item" type="button" data-view-target="map">
-          <span class="nav-icon" aria-hidden="true">⌖</span>
-          <span>Map</span>
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"></path>
+            <circle cx="12" cy="10" r="2.5"></circle>
+          </svg>
+          <span class="nav-label">Map</span>
         </button>
         <button class="nav-item" type="button" data-view-target="post">
-          <span class="nav-icon" aria-hidden="true">＋</span>
-          <span>Post Opportunity</span>
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v10M7 12h10"></path>
+          </svg>
+          <span class="nav-label">Post Opportunity</span>
         </button>
       </nav>
 
-      <div class="sidebar-card">
-        <span class="sidebar-card-icon" aria-hidden="true">✦</span>
-        <strong>Good neighbors, stronger community.</strong>
-        <p>Every hour you give helps Katy show up for one another.</p>
+      <div class="sidebar-bottom">
+        <label class="theme-picker" for="theme-select">
+          <svg class="sidebar-control-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5"></circle>
+            <path d="M12 3.5v17a8.5 8.5 0 0 0 0-17Z"></path>
+          </svg>
+          <span class="sidebar-action-label">Theme</span>
+          <select id="theme-select" aria-label="Choose a color theme">
+            <option value="warm-editorial">Warm Editorial</option>
+            <option value="coastal-blue">Coastal Blue</option>
+            <option value="sage-cream">Sage &amp; Cream</option>
+            <option value="midnight-editorial">Midnight Editorial</option>
+          </select>
+        </label>
+        <div class="account-control" id="account-control">
+          <span class="account-email" id="account-email" hidden></span>
+          <button class="button-secondary sidebar-account-button" id="account-sign-in" type="button">
+            <svg class="sidebar-control-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 8a4 4 0 1 1-7.9 1M3 20a7 7 0 0 1 14 0"></path>
+              <path d="M19 8v6M16 11h6"></path>
+            </svg>
+            <span class="sidebar-action-label">Sign In</span>
+          </button>
+          <button class="button-secondary sidebar-account-button" id="auth-sign-out" type="button" hidden>
+            <svg class="sidebar-control-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"></path>
+              <path d="M14 16l4-4-4-4M18 12H9"></path>
+            </svg>
+            <span class="sidebar-action-label">Sign Out</span>
+          </button>
+        </div>
+        <p class="sidebar-footer">An independent community project</p>
       </div>
-
-      <p class="sidebar-footer">An independent community project</p>
     </aside>
 
     <main class="main-content">
-      <a class="brand mobile-brand" href="#" aria-label="NeighborHelp dashboard">
-        <span class="brand-mark" aria-hidden="true">N</span>
-        <span>NeighborHelp</span>
-      </a>
-      <header class="topbar">
-        <div>
-          <p class="eyebrow">LOCAL VOLUNTEER DASHBOARD</p>
-          <h1>Katy &amp; Cinco Ranch</h1>
-        </div>
-        <div class="topbar-tag"><span class="status-dot"></span> Neighbor-powered</div>
+      <header class="mobile-topbar">
+        <button class="mobile-menu-toggle" id="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+        <a class="brand mobile-brand" href="#" data-view-target="home" aria-label="ServiceConnect home">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span>ServiceConnect</span>
+        </a>
+        <span class="mobile-topbar-location">Greater Houston Area</span>
       </header>
 
       <p class="app-status" id="app-status" role="status" aria-live="polite"></p>
 
-      <section class="summary-grid" aria-label="Dashboard summary">
-        <article class="summary-card">
-          <span class="summary-icon summary-icon-green" aria-hidden="true">▦</span>
-          <div>
-            <p>Total Opportunities</p>
-            <strong id="stat-opportunities">0</strong>
+      <section class="view-panel home-panel" id="view-home" data-view="home" aria-labelledby="home-title">
+        <section class="home-hero">
+          <p class="eyebrow">SERVICECONNECT / GREATER HOUSTON AREA</p>
+          <h1 id="home-title">Connecting youth across the Greater Houston Area with local service.</h1>
+          <p class="home-hero-copy">Find a meaningful way to give back, meet the organizations making a difference, and turn good intentions into local impact.</p>
+          <div class="home-hero-actions">
+            <button class="button-primary" type="button" data-view-target="discover">Explore Opportunities <span aria-hidden="true">→</span></button>
+            <button class="button-secondary" id="home-ai-helper" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"></path>
+                <path d="m19 16 .9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16Z"></path>
+              </svg>
+              Ask Velo
+            </button>
           </div>
-          <span class="summary-foot">around Katy</span>
-        </article>
-        <article class="summary-card">
-          <span class="summary-icon summary-icon-peach" aria-hidden="true">♡</span>
-          <div>
-            <p>Local Nonprofits</p>
-            <strong id="stat-nonprofits">0</strong>
+        </section>
+
+        <section class="impact-strip" aria-label="ServiceConnect community impact">
+          <div class="impact-stat">
+            <strong>6+</strong>
+            <span>Local organizations</span>
           </div>
-          <span class="summary-foot">plus community partners</span>
-        </article>
-        <article class="summary-card summary-card-hours">
-          <span class="summary-icon summary-icon-blue" aria-hidden="true">◷</span>
-          <div>
-            <p>My Planned Hours</p>
-            <strong><span id="stat-hours">0</span><small> hrs</small></strong>
+          <div class="impact-stat impact-stat-location">
+            <strong>Greater Houston Area</strong>
+            <span>Rooted in community</span>
           </div>
-          <span class="summary-foot">from your saved shifts</span>
-        </article>
+          <div class="impact-stat">
+            <strong>5</strong>
+            <span>Cause categories</span>
+          </div>
+          <div class="impact-stat">
+            <strong>24/7</strong>
+            <span>Velo AI volunteer helper</span>
+          </div>
+        </section>
+
+        <section class="story-section" aria-labelledby="story-title">
+          <div class="story-copy">
+            <p class="eyebrow">01 / OUR STORY</p>
+            <h2 id="story-title">A local starting point for a lifetime of service.</h2>
+            <p>ServiceConnect connects young people across the Greater Houston Area with local organizations that need a hand. Explore nearby causes, understand what each opportunity involves, and find a first step that feels right for you.</p>
+          </div>
+          <div class="story-visual">
+            <figure class="story-photo" id="story-photo" hidden>
+              <img data-src="/images/community.webp" alt="Young volunteers serving the Greater Houston Area">
+            </figure>
+            <blockquote class="story-quote">
+              <span class="story-quote-mark" aria-hidden="true">“</span>
+              <p>Small acts of service can bring a whole community closer.</p>
+              <cite>ServiceConnect mission</cite>
+            </blockquote>
+          </div>
+        </section>
+
+        <section class="how-section" aria-labelledby="how-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">02 / HOW IT WORKS</p>
+              <h2 id="how-title">A good first step is closer than you think.</h2>
+            </div>
+            <p>Choose a cause, learn how to get involved, and keep your plans in one place.</p>
+          </div>
+          <div class="how-grid">
+            <article class="how-card">
+              <span class="how-number">01</span>
+              <h3>Find your cause</h3>
+              <p>Browse local opportunities by interest, organization, or location.</p>
+            </article>
+            <article class="how-card">
+              <span class="how-number">02</span>
+              <h3>Connect directly</h3>
+              <p>Check each organization’s details and follow its official signup steps.</p>
+            </article>
+            <article class="how-card">
+              <span class="how-number">03</span>
+              <h3>Plan your service</h3>
+              <p>Save opportunities to My Shifts and keep track of your volunteer plans.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="partner-section" id="partner-section" aria-labelledby="partners-title">
+          <p class="eyebrow">03 / LOCAL PARTNERS</p>
+          <h2 id="partners-title">People powering good close to home</h2>
+          <div class="partner-marquee" role="region" aria-label="Local partner organizations">
+            <div class="partner-track" id="partner-track">
+              <div class="partner-group">
+                <article class="partner-item">
+                  <div class="partner-logo" aria-hidden="true">
+                    <span class="partner-monogram">KCM</span>
+                    <img class="partner-image" data-logo="katy-christian-ministries" alt="" aria-hidden="true">
+                  </div>
+                  <p>Katy Christian Ministries</p>
+                </article>
+                <article class="partner-item">
+                  <div class="partner-logo" aria-hidden="true">
+                    <span class="partner-monogram">KR</span>
+                    <img class="partner-image" data-logo="katy-responds" alt="" aria-hidden="true">
+                  </div>
+                  <p>Katy Responds</p>
+                </article>
+                <article class="partner-item">
+                  <div class="partner-logo" aria-hidden="true">
+                    <span class="partner-monogram">CRBL</span>
+                    <img class="partner-image" data-logo="cinco-ranch-branch-library" alt="" aria-hidden="true">
+                  </div>
+                  <p>Cinco Ranch Branch Library</p>
+                </article>
+                <article class="partner-item">
+                  <div class="partner-logo" aria-hidden="true">
+                    <span class="partner-monogram">CBF</span>
+                    <img class="partner-image" data-logo="clothed-by-faith" alt="" aria-hidden="true">
+                  </div>
+                  <p>Clothed by Faith</p>
+                </article>
+                <article class="partner-item">
+                  <div class="partner-logo" aria-hidden="true">
+                    <span class="partner-monogram">TBH</span>
+                    <img class="partner-image" data-logo="the-ballard-house" alt="" aria-hidden="true">
+                  </div>
+                  <p>The Ballard House</p>
+                </article>
+                <article class="partner-item">
+                  <div class="partner-logo" aria-hidden="true">
+                    <span class="partner-monogram">CPC</span>
+                    <img class="partner-image" data-logo="coastal-prairie-conservancy" alt="" aria-hidden="true">
+                  </div>
+                  <p>Coastal Prairie Conservancy</p>
+                </article>
+              </div>
+            </div>
+          </div>
+        </section>
       </section>
 
-      <section class="view-panel" id="view-discover" data-view="discover" aria-labelledby="discover-title">
-        <div class="view-heading">
-          <div>
-            <p class="eyebrow">Find your next way to help</p>
-            <h2 id="discover-title">Discover opportunities</h2>
-            <p>Find a local shift, invite your crew, and make an impact close to home.</p>
-          </div>
-        </div>
-
-        <div class="signup-type-guide" aria-label="How opportunity signups work">
-          <article class="signup-type-card">
-            <strong>Community opportunities</strong>
-            <p>Follow the organizer’s instructions to sign up. Availability is managed by the organization.</p>
-          </article>
-          <article class="signup-type-card signup-type-card-managed">
-            <strong>Plan your shifts</strong>
-            <p>Save opportunities to My Shifts to keep track of your volunteer plans and hours.</p>
-          </article>
+      <section class="view-panel discover-panel" id="view-discover" data-view="discover" aria-labelledby="discover-title" hidden>
+        <div class="discover-title-row">
+          <p class="eyebrow">FIND YOUR NEXT LOCAL OPPORTUNITY</p>
+          <h2 id="discover-title">Discover opportunities</h2>
         </div>
 
         <div class="discover-toolbar">
@@ -126,14 +276,13 @@
             <input id="opportunity-search" type="search" placeholder="Search opportunities or organizations">
           </label>
           <form class="zip-search" id="zip-form">
-            <label class="visually-hidden" for="visitor-zip">Katy ZIP code</label>
+            <label class="visually-hidden" for="visitor-zip">Greater Houston Area ZIP code</label>
             <input id="visitor-zip" type="text" inputmode="numeric" autocomplete="postal-code"
-              maxlength="5" placeholder="Katy ZIP" aria-describedby="zip-help zip-status">
+              maxlength="5" placeholder="Houston-area ZIP" aria-describedby="zip-status">
             <button type="submit">Find nearby</button>
           </form>
         </div>
         <div class="zip-feedback">
-          <p id="zip-help">Optional: sort by approximate distance using a Katy ZIP code.</p>
           <p id="zip-status" role="status" aria-live="polite"></p>
           <button type="button" id="clear-zip" hidden>Clear ZIP</button>
         </div>
@@ -165,7 +314,7 @@
       <section class="view-panel" id="view-shifts" data-view="shifts" aria-labelledby="shifts-title" hidden>
         <div class="view-heading">
           <div>
-            <p class="eyebrow">Your community game plan</p>
+            <p class="eyebrow">02 / MY SHIFTS &amp; CALENDAR</p>
             <h2 id="shifts-title">My Shifts</h2>
             <p>Keep track of the opportunities you plan to take on.</p>
           </div>
@@ -183,7 +332,7 @@
       <section class="view-panel" id="view-calendar" data-view="calendar" aria-labelledby="calendar-title" hidden>
         <div class="view-heading">
           <div>
-            <p class="eyebrow">Your personal plan</p>
+            <p class="eyebrow">02 / MY SHIFTS &amp; CALENDAR</p>
             <h2 id="calendar-title">Volunteer calendar</h2>
             <p>Planned shifts you date will appear here. These are personal reminders, not confirmed bookings.</p>
           </div>
@@ -213,7 +362,7 @@
       <section class="view-panel" id="view-map" data-view="map" aria-labelledby="map-title" hidden>
         <div class="view-heading">
           <div>
-            <p class="eyebrow">Katy &amp; Cinco Ranch</p>
+            <p class="eyebrow">01 / EXPLORE THE MAP</p>
             <h2 id="map-title">Opportunity map</h2>
             <p>Explore local volunteer spots. Select a pin to see details, or open directions when you’re ready.</p>
           </div>
@@ -253,9 +402,9 @@
       <section class="view-panel" id="view-post" data-view="post" aria-labelledby="post-title" hidden>
         <div class="view-heading">
           <div>
-            <p class="eyebrow">Share a way to pitch in</p>
+            <p class="eyebrow">03 / POST AN OPPORTUNITY</p>
               <h2 id="post-title">Post an opportunity</h2>
-              <p>Share a volunteer opportunity with the Katy community. Submissions are reviewed before they appear on Discover.</p>
+              <p>Share a volunteer opportunity with the Greater Houston community. Submissions are reviewed before they appear on Discover.</p>
           </div>
         </div>
 
@@ -265,29 +414,11 @@
           <p>Please provide accurate details and do not include private or sensitive information.</p>
         </div>
 
-        <section class="auth-panel" aria-labelledby="auth-title">
-          <h3 id="auth-title">Sign in to submit</h3>
-          <p id="auth-description">Enter your email and we’ll send you a sign-in link. New email addresses can create an account.</p>
-          <form id="auth-form">
-            <div class="form-grid">
-              <label class="form-full">
-                Email
-                <input id="auth-email" type="email" autocomplete="email" required>
-              </label>
-            </div>
-            <p class="form-note" id="auth-status" role="status" aria-live="polite"></p>
-            <div class="form-actions">
-              <button class="button-primary" id="auth-email-link" type="submit">Email me a sign-in link</button>
-            </div>
-          </form>
-          <div id="auth-session" hidden>
-            <p id="auth-user"></p>
-            <button class="button-secondary" id="auth-sign-out" type="button">Sign out</button>
-          </div>
-        </section>
-
+        <div class="post-auth-prompt" id="auth-required-note" hidden>
+          <span id="auth-required-copy">Sign in to post an opportunity.</span>
+          <button class="button-secondary" id="auth-required-signin" type="button">Sign In to Submit</button>
+        </div>
         <form class="post-form" id="post-form">
-          <p class="form-note" id="auth-required-note">Sign in above to submit an opportunity.</p>
           <div class="form-grid">
             <label>
               Opportunity title
@@ -325,11 +456,11 @@
             </label>
             <label>
               Location
-              <input name="location" type="text" maxlength="120" placeholder="Katy, TX or street address" required>
+              <input name="location" type="text" maxlength="120" placeholder="Greater Houston Area, TX or street address" required>
             </label>
             <label>
-              Katy ZIP for distance sorting (optional)
-              <input name="zip" type="text" inputmode="numeric" maxlength="5" placeholder="77450, 77493, etc.">
+              ZIP for distance sorting (optional)
+              <input name="zip" type="text" inputmode="numeric" maxlength="5" placeholder="e.g. 77494 or Houston ZIP">
             </label>
             <label class="form-full">
               Age requirements
@@ -371,11 +502,83 @@
       </section>
 
       <footer class="main-footer">
-        <span>NeighborHelp</span>
-        <span>Independent community project · Katy &amp; Cinco Ranch, Texas</span>
+        <span>ServiceConnect</span>
+        <span>Independent community project · Greater Houston Area, Texas</span>
       </footer>
     </main>
   </div>
+
+  <dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title" aria-describedby="auth-description">
+    <div class="auth-dialog-content">
+      <button class="auth-dialog-close" id="auth-dialog-close" type="button" aria-label="Close sign-in dialog">×</button>
+      <p class="eyebrow">Welcome to ServiceConnect</p>
+      <h2 id="auth-title">Neighbors helping neighbors</h2>
+      <p class="auth-dialog-description" id="auth-description">Sign in to post an opportunity, or continue as a guest to explore and find ways to help.</p>
+      <button class="button-primary auth-google-button" id="auth-google" type="button">
+        <span class="google-mark" aria-hidden="true">G</span>
+        Continue with Google
+      </button>
+      <div class="auth-divider" aria-hidden="true"><span>or use email</span></div>
+      <form class="auth-email-form" id="auth-form">
+        <label for="auth-email">Email address</label>
+        <input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required>
+        <p class="auth-status" id="auth-status" role="status" aria-live="polite"></p>
+        <button class="button-secondary" id="auth-email-link" type="submit">Sign in with Email Magic Link</button>
+      </form>
+      <button class="auth-guest-button" id="auth-guest" type="button">Continue as Guest</button>
+    </div>
+  </dialog>
+
+  <button
+    class="ai-helper-toggle"
+    id="ai-helper-toggle"
+    type="button"
+    aria-controls="ai-helper-panel"
+    aria-expanded="false">
+    <span aria-hidden="true">✦</span>
+    <span>Velo</span>
+  </button>
+  <section
+    class="ai-helper-panel"
+    id="ai-helper-panel"
+    aria-labelledby="ai-helper-title"
+    hidden>
+    <header class="ai-helper-header">
+      <div>
+        <p class="eyebrow">Your Greater Houston volunteer guide</p>
+        <h2 id="ai-helper-title">Velo</h2>
+        <p class="ai-helper-powered">Powered by Groq</p>
+      </div>
+      <div class="ai-helper-header-actions">
+        <button class="ai-helper-header-button" id="ai-helper-resize" type="button" aria-controls="ai-helper-panel" aria-expanded="false">Expand</button>
+        <button class="ai-helper-close" id="ai-helper-close" type="button" aria-label="Close volunteer helper">×</button>
+      </div>
+    </header>
+    <div class="ai-helper-content">
+      <div class="ai-helper-summary" id="ai-helper-summary" hidden>
+        <p class="ai-helper-summary-text" id="ai-helper-summary-text"></p>
+        <button class="ai-helper-header-button" id="ai-helper-new-search" type="button">Edit / New Search</button>
+      </div>
+      <div class="ai-helper-response" id="ai-helper-response" role="log" aria-live="polite"></div>
+      <p class="ai-helper-status" id="ai-helper-status" role="status" aria-live="polite"></p>
+      <p class="ai-helper-disclaimer">Suggestions are a starting point. Confirm age eligibility, schedules, and availability with each organization.</p>
+      <form class="ai-helper-form" id="ai-helper-form">
+        <label>
+          Your age
+          <input id="ai-helper-age" type="number" min="1" max="120" step="1" required>
+        </label>
+        <label>
+          ZIP code or area
+          <input id="ai-helper-location" type="text" maxlength="120" placeholder="e.g. 77494 or Houston ZIP" required>
+        </label>
+        <label>
+          What would you like to help with?
+          <textarea id="ai-helper-message" rows="3" maxlength="1000" placeholder="For example, helping with animals or food drives" required></textarea>
+        </label>
+        <button class="button-primary" id="ai-helper-submit" type="submit">Find opportunities</button>
+      </form>
+    </div>
+  </section>
 
   <dialog class="opportunity-dialog" id="opportunity-dialog" aria-labelledby="dialog-title">
     <button class="dialog-close" id="dialog-close" type="button" aria-label="Close opportunity details">×</button>
@@ -397,15 +600,15 @@
         <input id="dialog-signup-confirmation" type="checkbox" disabled>
         <span>I completed the organization’s signup process and received any required confirmation.</span>
       </label>
-      <p class="signup-verification-note">NeighborHelp cannot verify registrations or reserve a spot. This confirmation is your own; the organization’s website and staff control all signups and availability.</p>
+      <p class="signup-verification-note">ServiceConnect cannot verify registrations or reserve a spot. This confirmation is your own; the organization’s website and staff control all signups and availability.</p>
       <label class="dialog-date-label" for="dialog-date">Your planned date</label>
       <input class="dialog-date" id="dialog-date" type="date">
       <p class="dialog-date-note">Optional personal reminder only. Choose a date offered by the organization; this calendar does not confirm or change your official signup.</p>
-      <p class="dialog-disclaimer">Confirm eligibility, date, service-hour credit, and any changes directly with the organization. Do not rely on NeighborHelp as proof of registration.</p>
+      <p class="dialog-disclaimer">Confirm eligibility, date, service-hour credit, and any changes directly with the organization. Do not rely on ServiceConnect as proof of registration.</p>
       <button class="button-primary dialog-signup" id="dialog-signup" type="button" disabled>Add to My Shifts</button>
       <button class="button-secondary dialog-update-date" id="dialog-update-date" type="button" disabled hidden>Update planned date</button>
     </div>
-    <p class="managed-signup-note" id="managed-signup-note" hidden>NeighborHelp-managed event. In-app signups and shared spot counts are not active in this frontend-only prototype yet.</p>
+    <p class="managed-signup-note" id="managed-signup-note" hidden>ServiceConnect-managed event. In-app signups and shared spot counts are not active in this frontend-only prototype yet.</p>
   </dialog>
 </body>
 </html>

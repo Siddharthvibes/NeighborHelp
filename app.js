@@ -1,3 +1,7 @@
+// Saved for later; keep partner logos hidden until written permission is obtained.
+const SHOW_PARTNER_BAR = false;
+const SHOW_STORY_PHOTO = false;
+
 const {
   zipCenters,
   categoryLabels,
@@ -23,16 +27,44 @@ const clearZipButton = document.querySelector("#clear-zip");
 const postForm = document.querySelector("#post-form");
 const postSubmitStatus = document.querySelector("#post-submit-status");
 const authForm = document.querySelector("#auth-form");
-const authTitle = document.querySelector("#auth-title");
-const authDescription = document.querySelector("#auth-description");
 const authEmailInput = document.querySelector("#auth-email");
 const authEmailLinkButton = document.querySelector("#auth-email-link");
 const authStatus = document.querySelector("#auth-status");
-const authSession = document.querySelector("#auth-session");
-const authUserLabel = document.querySelector("#auth-user");
+const authDialog = document.querySelector("#auth-dialog");
+const authDialogClose = document.querySelector("#auth-dialog-close");
+const authGoogleButton = document.querySelector("#auth-google");
+const authGuestButton = document.querySelector("#auth-guest");
+const accountEmail = document.querySelector("#account-email");
+const accountSignInButton = document.querySelector("#account-sign-in");
 const authSignOutButton = document.querySelector("#auth-sign-out");
 const authRequiredNote = document.querySelector("#auth-required-note");
+const authRequiredCopy = document.querySelector("#auth-required-copy");
+const authRequiredSignInButton = document.querySelector("#auth-required-signin");
 const appStatus = document.querySelector("#app-status");
+const themeSelect = document.querySelector("#theme-select");
+const appShell = document.querySelector("#app-shell");
+const mobileMenuToggle = document.querySelector("#mobile-menu-toggle");
+const sidebarMobileClose = document.querySelector("#sidebar-mobile-close");
+const sidebarScrim = document.querySelector("#sidebar-scrim");
+const partnerSection = document.querySelector("#partner-section");
+const partnerTrack = document.querySelector("#partner-track");
+const storyPhoto = document.querySelector("#story-photo");
+const storyVisual = document.querySelector(".story-visual");
+const homeAiHelperButton = document.querySelector("#home-ai-helper");
+const volunteerAiToggle = document.querySelector("#ai-helper-toggle");
+const volunteerAiPanel = document.querySelector("#ai-helper-panel");
+const volunteerAiClose = document.querySelector("#ai-helper-close");
+const volunteerAiResize = document.querySelector("#ai-helper-resize");
+const volunteerAiNewSearch = document.querySelector("#ai-helper-new-search");
+const volunteerAiSummary = document.querySelector("#ai-helper-summary");
+const volunteerAiSummaryText = document.querySelector("#ai-helper-summary-text");
+const volunteerAiForm = document.querySelector("#ai-helper-form");
+const volunteerAiAge = document.querySelector("#ai-helper-age");
+const volunteerAiLocation = document.querySelector("#ai-helper-location");
+const volunteerAiMessage = document.querySelector("#ai-helper-message");
+const volunteerAiSubmit = document.querySelector("#ai-helper-submit");
+const volunteerAiStatus = document.querySelector("#ai-helper-status");
+const volunteerAiResponse = document.querySelector("#ai-helper-response");
 const opportunityDialog = document.querySelector("#opportunity-dialog");
 const dialogSignupButton = document.querySelector("#dialog-signup");
 const dialogUpdateDateButton = document.querySelector("#dialog-update-date");
@@ -49,7 +81,10 @@ const mapCategoryFilter = document.querySelector("#map-category-filter");
 const mapSelection = document.querySelector("#map-selection");
 const mapViewDetailsButton = document.querySelector("#map-view-details");
 const mapDirectionsLink = document.querySelector("#map-get-directions");
-const authOriginMessage = "Open the NeighborHelp website in your browser to sign in or submit an opportunity.";
+const authOriginMessage = "Open the ServiceConnect website in your browser to sign in or submit an opportunity.";
+const authWelcomeDismissedKey = "neighborhelp-auth-welcome-dismissed";
+const themeStorageKey = "neighborhelp-color-theme";
+const supportedThemes = new Set(["warm-editorial", "coastal-blue", "sage-cream", "midnight-editorial"]);
 
 let pendingOpportunities = [];
 let plannedShifts = new Map();
@@ -62,11 +97,83 @@ let selectedMapOpportunityId = "";
 let visitorZip = "";
 let openOpportunityId = "";
 let officialWebsiteOpened = false;
+let authWelcomeDismissedInMemory = false;
 let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
 function setAppStatus(message, isError) {
   appStatus.textContent = message;
   appStatus.classList.toggle("is-error", Boolean(isError));
+}
+
+function initializeTheme() {
+  try {
+    const savedTheme = window.localStorage.getItem(themeStorageKey);
+    if (supportedThemes.has(savedTheme)) themeSelect.value = savedTheme;
+  } catch (error) {
+    console.warn("Could not load the saved color theme:", error);
+  }
+
+  document.documentElement.dataset.theme = themeSelect.value;
+}
+
+function initializeHomeContent() {
+  if (SHOW_STORY_PHOTO) {
+    const image = storyPhoto.querySelector("img");
+    image.src = image.dataset.src;
+    storyPhoto.hidden = false;
+    storyVisual.classList.add("has-photo");
+  }
+
+  if (SHOW_PARTNER_BAR) {
+    partnerSection.classList.add("is-visible");
+    initializePartnerMarquee();
+  }
+}
+
+function setMobileMenuOpen(isOpen) {
+  const wasOpen = appShell.classList.contains("is-menu-open");
+  appShell.classList.toggle("is-menu-open", isOpen);
+  mobileMenuToggle.setAttribute("aria-expanded", String(isOpen));
+  mobileMenuToggle.setAttribute(
+    "aria-label",
+    isOpen ? "Close navigation menu" : "Open navigation menu"
+  );
+
+  if (isOpen) {
+    sidebarMobileClose.focus();
+  } else if (wasOpen && window.matchMedia("(max-width: 768px)").matches) {
+    mobileMenuToggle.focus();
+  }
+}
+
+function initializePartnerMarquee() {
+  const partnerGroup = partnerTrack.querySelector(".partner-group");
+  const duplicateGroup = partnerGroup.cloneNode(true);
+  duplicateGroup.classList.add("partner-group--duplicate");
+  duplicateGroup.setAttribute("aria-hidden", "true");
+  partnerTrack.append(duplicateGroup);
+
+  partnerTrack.querySelectorAll(".partner-image").forEach((image) => {
+    const logoName = image.dataset.logo;
+    const logoPaths = [
+      new URL(`logos/${logoName}.webp`, document.baseURI).href,
+      new URL(`logos/${logoName}.png`, document.baseURI).href
+    ];
+    let pathIndex = 0;
+
+    image.addEventListener("load", () => {
+      image.closest(".partner-logo").classList.add("has-logo");
+    });
+    image.addEventListener("error", () => {
+      pathIndex += 1;
+      if (pathIndex < logoPaths.length) {
+        image.src = logoPaths[pathIndex];
+      } else {
+        image.removeAttribute("src");
+      }
+    });
+    image.src = logoPaths[pathIndex];
+  });
 }
 
 function loadSavedState() {
@@ -98,14 +205,51 @@ function setAuthStatus(message, isError) {
   authStatus.classList.toggle("is-error", Boolean(isError));
 }
 
+themeSelect.addEventListener("change", () => {
+  const theme = themeSelect.value;
+  if (!supportedThemes.has(theme)) return;
+
+  document.documentElement.dataset.theme = theme;
+  try {
+    window.localStorage.setItem(themeStorageKey, theme);
+  } catch (error) {
+    console.error("Could not save the color theme preference:", error);
+    setAppStatus("Theme changed, but this browser couldn't save the preference.", true);
+  }
+});
+
 function hasWebOrigin() {
   return window.location.protocol === "http:" || window.location.protocol === "https:";
 }
 
 function getAuthRedirectUrl() {
-  return hasWebOrigin()
-    ? window.location.href.split("#")[0]
-    : null;
+  return window.location.origin + window.location.pathname;
+}
+
+function hasDismissedAuthWelcome() {
+  try {
+    return window.sessionStorage.getItem(authWelcomeDismissedKey) === "true";
+  } catch (error) {
+    console.warn("Could not read the sign-in dismissal preference:", error);
+    return authWelcomeDismissedInMemory;
+  }
+}
+
+function rememberAuthWelcomeDismissal() {
+  authWelcomeDismissedInMemory = true;
+  try {
+    window.sessionStorage.setItem(authWelcomeDismissedKey, "true");
+  } catch (error) {
+    console.warn("Could not save the sign-in dismissal preference:", error);
+  }
+}
+
+function openAuthDialog() {
+  if (!hasWebOrigin()) {
+    setAuthStatus(authOriginMessage, true);
+    return;
+  }
+  if (!authDialog.open) authDialog.showModal();
 }
 
 function getAuthErrorMessage(error) {
@@ -121,6 +265,122 @@ function setSubmissionStatus(message, isError) {
   postSubmitStatus.classList.toggle("is-error", Boolean(isError));
 }
 
+function setVolunteerAiStatus(message, isError) {
+  volunteerAiStatus.textContent = message;
+  volunteerAiStatus.classList.toggle("is-error", Boolean(isError));
+}
+
+function setVolunteerAiExpanded(expanded) {
+  volunteerAiPanel.classList.toggle("is-expanded", expanded);
+  volunteerAiResize.setAttribute("aria-expanded", String(expanded));
+  volunteerAiResize.textContent = expanded ? "Minimize" : "Expand";
+}
+
+function setVolunteerAiSummary(age, location, message) {
+  const summary = `Age ${age} · ${location} · "${message}"`;
+  volunteerAiSummaryText.textContent = summary;
+  volunteerAiSummaryText.title = summary;
+}
+
+function appendVolunteerAiLinks(element, text) {
+  const linkPattern = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g;
+  let cursor = 0;
+  let match = linkPattern.exec(text);
+  while (match) {
+    element.append(document.createTextNode(text.slice(cursor, match.index)));
+    let linkUrl = "";
+    try {
+      const parsedUrl = new URL(match[2]);
+      if (parsedUrl.protocol === "http:" || parsedUrl.protocol === "https:") {
+        linkUrl = parsedUrl.href;
+      }
+    } catch {
+      linkUrl = "";
+    }
+
+    if (linkUrl) {
+      const link = document.createElement("a");
+      link.href = linkUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = match[1];
+      element.append(link);
+    } else {
+      element.append(document.createTextNode(match[0]));
+    }
+    cursor = match.index + match[0].length;
+    match = linkPattern.exec(text);
+  }
+  element.append(document.createTextNode(text.slice(cursor)));
+}
+
+function renderVolunteerAiAnswer(answer) {
+  volunteerAiResponse.replaceChildren();
+  answer.split(/\r?\n/).forEach((rawLine) => {
+    const line = rawLine.trim();
+    if (!line) return;
+
+    const heading = line.match(/^#{1,3}\s+(.+)$/);
+    const bullet = line.match(/^(?:[-*]|\d+[.)])\s+(.+)$/);
+    const content = heading ? heading[1] : bullet ? bullet[1] : line;
+    const element = document.createElement(heading ? "h3" : "p");
+    if (bullet) element.className = "ai-helper-bullet";
+    appendVolunteerAiLinks(element, content);
+    volunteerAiResponse.append(element);
+  });
+}
+
+async function requestVolunteerAiHelp(event) {
+  event.preventDefault();
+  if (!volunteerAiForm.reportValidity()) return;
+  if (!supabaseClient) {
+    setVolunteerAiStatus("The helper is still loading. Please try again shortly.", true);
+    return;
+  }
+
+  const userAge = Number(volunteerAiAge.value);
+  const userLocation = volunteerAiLocation.value.trim();
+  const userMessage = volunteerAiMessage.value.trim();
+  volunteerAiSubmit.disabled = true;
+  volunteerAiNewSearch.disabled = true;
+  volunteerAiResponse.replaceChildren();
+  setVolunteerAiStatus("Looking for age-appropriate opportunities…", false);
+  try {
+    const { data, error } = await supabaseClient.functions.invoke("volunteer-ai", {
+      body: {
+        userMessage,
+        userAge,
+        userLocation
+      }
+    });
+    if (error) throw error;
+    if (!data || typeof data.answer !== "string") {
+      throw new Error("Volunteer helper returned an invalid response.");
+    }
+    renderVolunteerAiAnswer(data.answer);
+    setVolunteerAiSummary(userAge, userLocation, userMessage);
+    volunteerAiSummary.hidden = false;
+    volunteerAiPanel.classList.add("has-results");
+    setVolunteerAiExpanded(true);
+    setVolunteerAiStatus(
+      data.webSearchFailed
+        ? "No suitable ServiceConnect match was found, and web search is unavailable. Check Greater Houston Area organizations directly."
+        : data.webMatchCount > 0
+          ? "No suitable ServiceConnect match was found, so verify these web results with each organization."
+          : data.usedWebSearch
+            ? "No close match was found. Try broadening your request or location."
+            : "Recommendations are based on approved ServiceConnect listings.",
+      false
+    );
+  } catch (error) {
+    console.error("Could not get volunteer recommendations:", error);
+    setVolunteerAiStatus("We couldn't get recommendations. Please try again later.", true);
+  } finally {
+    volunteerAiSubmit.disabled = false;
+    volunteerAiNewSearch.disabled = false;
+  }
+}
+
 postForm.addEventListener("invalid", (event) => {
   const invalidFields = Array.from(postForm.elements)
     .filter((field) => field.willValidate && !field.validity.valid);
@@ -134,16 +394,22 @@ postForm.addEventListener("invalid", (event) => {
 function updateAuthUI(user) {
   currentUser = user;
   const canUseAuth = hasWebOrigin();
-  authTitle.textContent = user ? "Your account" : "Sign in to submit";
-  authDescription.textContent = "Enter your email and we’ll send you a sign-in link. New email addresses can create an account.";
-  authForm.hidden = Boolean(user);
-  authSession.hidden = !user;
-  authUserLabel.textContent = user ? `Signed in as ${user.email}` : "";
-  authRequiredNote.hidden = canUseAuth && Boolean(user);
-  authRequiredNote.textContent = canUseAuth
-    ? "Sign in above to submit an opportunity."
+  const signedIn = Boolean(user);
+  accountEmail.textContent = user?.email || "Signed in";
+  accountEmail.hidden = !signedIn;
+  accountSignInButton.hidden = signedIn;
+  accountSignInButton.disabled = !canUseAuth;
+  authSignOutButton.hidden = !signedIn;
+  authRequiredNote.hidden = canUseAuth && signedIn;
+  authRequiredCopy.textContent = canUseAuth
+    ? "Sign in to post an opportunity."
     : authOriginMessage;
-  postForm.querySelector('button[type="submit"]').disabled = !canUseAuth || !user;
+  authRequiredSignInButton.hidden = !canUseAuth;
+  postForm.querySelector('button[type="submit"]').disabled = !canUseAuth;
+  if (signedIn) {
+    rememberAuthWelcomeDismissal();
+    if (authDialog.open) authDialog.close();
+  }
 }
 
 async function requestEmailSignInLink() {
@@ -179,8 +445,47 @@ async function requestEmailSignInLink() {
   }
 }
 
+async function requestGoogleSignIn() {
+  if (!hasWebOrigin()) {
+    setAuthStatus(authOriginMessage, true);
+    return;
+  }
+  if (!supabaseClient) {
+    setAuthStatus("Sign-in is still loading. Please try again shortly.", true);
+    return;
+  }
+
+  authGoogleButton.disabled = true;
+  setAuthStatus("Connecting to Google…", false);
+  try {
+    const { error } = await supabaseClient.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin + window.location.pathname }
+    });
+    if (error) throw error;
+    rememberAuthWelcomeDismissal();
+  } catch (error) {
+    console.error("Supabase Google sign-in failed:", error);
+    setAuthStatus(getAuthErrorMessage(error), true);
+  } finally {
+    authGoogleButton.disabled = false;
+  }
+}
+
 function getAllOpportunities() {
   return opportunities;
+}
+
+function getBigNameCategory(cause) {
+  const normalizedCause = cause.toLowerCase();
+  if (Object.prototype.hasOwnProperty.call(categoryLabels, normalizedCause)) {
+    return normalizedCause;
+  }
+  if (/food|essential|pantry|meal/.test(normalizedCause)) return "food";
+  if (/hous|shelter|homeless/.test(normalizedCause)) return "housing";
+  if (/cloth|apparel/.test(normalizedCause)) return "clothing";
+  if (/educat|learn|tutor|librar/.test(normalizedCause)) return "library";
+  return "community";
 }
 
 function findOpportunity(id) {
@@ -211,22 +516,12 @@ function distanceInMiles(fromZip, toZip) {
 
 function renderSummary() {
   const opportunities = getAllOpportunities();
-  const nonprofitNames = new Set(
-    opportunities
-      .filter((opportunity) => opportunity.organizationType === "nonprofit")
-      .map((opportunity) => opportunity.organization.trim().toLowerCase())
-  );
   const allById = new Map(opportunities.map((opportunity) => [opportunity.id, opportunity]));
   const plannedHours = Array.from(plannedShifts.keys()).reduce((total, id) => {
     const opportunity = allById.get(id);
     return total + (opportunity && Number.isFinite(opportunity.hours) ? opportunity.hours : 0);
   }, 0);
 
-  document.querySelector("#stat-opportunities").textContent = opportunities.length;
-  document.querySelector("#stat-nonprofits").textContent = nonprofitNames.size;
-  document.querySelector("#stat-hours").textContent = Number.isInteger(plannedHours)
-    ? plannedHours
-    : plannedHours.toFixed(1);
   document.querySelector("#planned-hours-view").textContent = Number.isInteger(plannedHours)
     ? plannedHours
     : plannedHours.toFixed(1);
@@ -253,9 +548,11 @@ function makeOpportunityCard(opportunity, isShift) {
   category.textContent = opportunity.categoryLabel;
   const signupType = document.createElement("span");
   signupType.className = "card-signup-type";
-  signupType.textContent = opportunity.signupMode === "neighborhelp"
-    ? "NeighborHelp-managed"
-    : "Community listing";
+  signupType.textContent = opportunity.source === "big_name_opps"
+    ? "Partner organization"
+    : opportunity.signupMode === "neighborhelp"
+      ? "ServiceConnect-managed"
+      : "Community listing";
   topLine.append(category, signupType);
 
   if (visitorZip && opportunity.zip && zipCenters[opportunity.zip]) {
@@ -270,6 +567,7 @@ function makeOpportunityCard(opportunity, isShift) {
   const organization = document.createElement("p");
   organization.className = "card-organization";
   organization.textContent = opportunity.organization;
+  organization.hidden = opportunity.source === "big_name_opps";
 
   const facts = document.createElement("div");
   facts.className = "card-facts";
@@ -296,22 +594,34 @@ function makeOpportunityCard(opportunity, isShift) {
   mainButton.append(topLine, title, organization, facts, description, detailHint);
   card.append(mainButton);
 
-  if (isShift) {
+  if (isShift || opportunity.source === "big_name_opps") {
     const footer = document.createElement("div");
     footer.className = "card-footer";
-    const plannedLabel = document.createElement("span");
-    plannedLabel.className = "card-detail-link";
-    plannedLabel.textContent = "Saved to My Shifts";
-    const removeButton = document.createElement("button");
-    removeButton.className = "card-remove";
-    removeButton.type = "button";
-    removeButton.textContent = "Remove shift";
-    removeButton.addEventListener("click", () => removeShift(opportunity.id));
-    footer.append(plannedLabel);
-    const directionsLink = makeDirectionsLink(opportunity, "shift-directions-link");
-    if (directionsLink) footer.append(directionsLink);
-    removeButton.classList.add("shift-remove-button");
-    footer.append(removeButton);
+    if (opportunity.source === "big_name_opps"
+      && opportunity.website
+      && isSafeWebsite(opportunity.website)) {
+      const websiteLink = document.createElement("a");
+      websiteLink.className = "card-detail-link";
+      websiteLink.href = opportunity.website;
+      websiteLink.target = "_blank";
+      websiteLink.rel = "noopener noreferrer";
+      websiteLink.textContent = "Check official site for current daily shifts ↗";
+      footer.append(websiteLink);
+    }
+    if (isShift) {
+      const plannedLabel = document.createElement("span");
+      plannedLabel.className = "card-detail-link";
+      plannedLabel.textContent = "Saved to My Shifts";
+      const removeButton = document.createElement("button");
+      removeButton.className = "card-remove shift-remove-button";
+      removeButton.type = "button";
+      removeButton.textContent = "Remove shift";
+      removeButton.addEventListener("click", () => removeShift(opportunity.id));
+      footer.append(plannedLabel);
+      const directionsLink = makeDirectionsLink(opportunity, "shift-directions-link");
+      if (directionsLink) footer.append(directionsLink);
+      footer.append(removeButton);
+    }
     card.append(footer);
   }
 
@@ -511,7 +821,7 @@ function renderMapLocations() {
 
   const title = document.createElementNS(svgNamespace, "title");
   title.id = "map-svg-title";
-  title.textContent = "Katy and Cinco Ranch volunteer locations";
+  title.textContent = "Greater Houston Area volunteer locations";
   const description = document.createElementNS(svgNamespace, "desc");
   description.id = "map-svg-description";
   description.textContent = "An illustrated map with keyboard-accessible volunteer location markers. Select a marker to see its details.";
@@ -577,7 +887,7 @@ function renderMapLocations() {
   const labels = [
     { text: "KATY", x: 505, y: 120, className: "map-place-label" },
     { text: "CINCO RANCH", x: 440, y: 492, className: "map-place-label" },
-    { text: "Katy · Fort Bend County, Texas", x: 72, y: 570, className: "map-caption-label" },
+    { text: "Greater Houston Area · Texas", x: 72, y: 570, className: "map-caption-label" },
     { text: "WESTGREEN BLVD", x: 535, y: 375, className: "map-road-label" },
     { text: "MASON RD", x: 409, y: 212, className: "map-road-label" }
   ];
@@ -778,8 +1088,9 @@ function switchView(viewName) {
     }
   });
 
-  if (window.matchMedia("(max-width: 760px)").matches) {
+  if (window.matchMedia("(max-width: 768px)").matches) {
     window.scrollTo({ top: 0, behavior: "smooth" });
+    setMobileMenuOpen(false);
   }
 }
 
@@ -809,12 +1120,12 @@ function openOpportunityDetails(id) {
   document.querySelector("#dialog-category").textContent = opportunity.categoryLabel;
   document.querySelector("#dialog-title").textContent = opportunity.title;
   document.querySelector("#dialog-organization").textContent = opportunity.organization;
-  const isNeighborHelpManaged = opportunity.signupMode === "neighborhelp";
-  document.querySelector("#dialog-management-note").textContent = isNeighborHelpManaged
-    ? "NeighborHelp manages this event. Shared signup and capacity tracking are not available yet."
-    : "The organization manages registration and availability. NeighborHelp does not track remaining spots for this listing.";
-  organizationSignupFlow.hidden = isNeighborHelpManaged;
-  managedSignupNote.hidden = !isNeighborHelpManaged;
+  const isServiceConnectManaged = opportunity.signupMode === "neighborhelp";
+  document.querySelector("#dialog-management-note").textContent = isServiceConnectManaged
+    ? "ServiceConnect manages this event. Shared signup and capacity tracking are not available yet."
+    : "The organization manages registration and availability. ServiceConnect does not track remaining spots for this listing.";
+  organizationSignupFlow.hidden = isServiceConnectManaged;
+  managedSignupNote.hidden = !isServiceConnectManaged;
   document.querySelector("#dialog-time").textContent =
     `${Number.isFinite(opportunity.hours)
       ? `${opportunity.hours} planned ${opportunity.hours === 1 ? "hour" : "hours"}`
@@ -922,6 +1233,21 @@ document.querySelectorAll("[data-view-target]").forEach((button) => {
   button.addEventListener("click", () => switchView(button.dataset.viewTarget));
 });
 
+mobileMenuToggle.addEventListener("click", () => {
+  setMobileMenuOpen(mobileMenuToggle.getAttribute("aria-expanded") !== "true");
+});
+
+sidebarMobileClose.addEventListener("click", () => setMobileMenuOpen(false));
+sidebarScrim.addEventListener("click", () => setMobileMenuOpen(false));
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") setMobileMenuOpen(false);
+});
+
+window.addEventListener("resize", () => {
+  if (!window.matchMedia("(max-width: 768px)").matches) setMobileMenuOpen(false);
+});
+
 mapCategoryFilter.addEventListener("change", () => {
   selectedMapCategory = mapCategoryFilter.value;
   renderMapLocations();
@@ -953,7 +1279,7 @@ zipForm.addEventListener("submit", (event) => {
   const zip = visitorZipInput.value.trim();
   if (!zipCenters[zip]) {
     visitorZip = "";
-    zipStatus.textContent = "Use a Katy ZIP code: 77449, 77450, 77493, or 77494.";
+    zipStatus.textContent = "Use a supported Houston-area ZIP code: 77449, 77450, 77493, or 77494.";
     clearZipButton.hidden = true;
     renderDiscover();
     return;
@@ -978,17 +1304,46 @@ authForm.addEventListener("submit", (event) => {
   requestEmailSignInLink();
 });
 
+authGoogleButton.addEventListener("click", requestGoogleSignIn);
+accountSignInButton.addEventListener("click", openAuthDialog);
+authRequiredSignInButton.addEventListener("click", openAuthDialog);
+
+authGuestButton.addEventListener("click", () => {
+  rememberAuthWelcomeDismissal();
+  authDialog.close();
+});
+
+authDialogClose.addEventListener("click", () => {
+  rememberAuthWelcomeDismissal();
+  authDialog.close();
+});
+
+authDialog.addEventListener("cancel", rememberAuthWelcomeDismissal);
+authDialog.addEventListener("click", (event) => {
+  if (event.target === authDialog) {
+    rememberAuthWelcomeDismissal();
+    authDialog.close();
+  }
+});
+
 authSignOutButton.addEventListener("click", async () => {
   if (!supabaseClient) return;
   try {
     const { error } = await supabaseClient.auth.signOut();
     if (error) throw error;
+    rememberAuthWelcomeDismissal();
     updateAuthUI(null);
-    setAuthStatus("Signed out.", false);
   } catch (error) {
     console.error("Supabase sign-out failed:", error);
-    setAuthStatus("We couldn't sign you out. Please try again.", true);
+    setAppStatus("We couldn't sign you out. Please try again.", true);
   }
+});
+
+postForm.querySelector('button[type="submit"]').addEventListener("click", (event) => {
+  if (currentUser) return;
+  event.preventDefault();
+  authRequiredNote.hidden = false;
+  if (!authRequiredSignInButton.hidden) authRequiredSignInButton.focus();
 });
 
 postForm.addEventListener("submit", async (event) => {
@@ -998,7 +1353,8 @@ postForm.addEventListener("submit", async (event) => {
     return;
   }
   if (!currentUser) {
-    setSubmissionStatus("Sign in or create an account before submitting.", true);
+    authRequiredNote.hidden = false;
+    if (!authRequiredSignInButton.hidden) authRequiredSignInButton.focus();
     return;
   }
 
@@ -1018,7 +1374,7 @@ postForm.addEventListener("submit", async (event) => {
   const eventDate = String(values.get("eventDate") || "").trim();
 
   if (zip && !zipCenters[zip]) {
-    setSubmissionStatus("Use a supported Katy ZIP code: 77449, 77450, 77493, or 77494.", true);
+    setSubmissionStatus("Use a supported Houston-area ZIP code: 77449, 77450, 77493, or 77494.", true);
     return;
   }
 
@@ -1124,6 +1480,37 @@ document.querySelector("#dialog-close").addEventListener("click", () => {
   opportunityDialog.close();
 });
 
+volunteerAiToggle.addEventListener("click", () => {
+  volunteerAiPanel.hidden = false;
+  volunteerAiToggle.setAttribute("aria-expanded", "true");
+  volunteerAiAge.focus();
+});
+
+homeAiHelperButton.addEventListener("click", () => volunteerAiToggle.click());
+
+volunteerAiClose.addEventListener("click", () => {
+  volunteerAiPanel.hidden = true;
+  volunteerAiToggle.setAttribute("aria-expanded", "false");
+  volunteerAiToggle.focus();
+});
+
+volunteerAiResize.addEventListener("click", () => {
+  setVolunteerAiExpanded(!volunteerAiPanel.classList.contains("is-expanded"));
+});
+
+volunteerAiNewSearch.addEventListener("click", () => {
+  volunteerAiResponse.replaceChildren();
+  volunteerAiMessage.value = "";
+  volunteerAiSummary.hidden = true;
+  volunteerAiSummaryText.textContent = "";
+  volunteerAiPanel.classList.remove("has-results");
+  setVolunteerAiStatus("", false);
+  setVolunteerAiExpanded(false);
+  volunteerAiMessage.focus();
+});
+
+volunteerAiForm.addEventListener("submit", requestVolunteerAiHelp);
+
 opportunityDialog.addEventListener("click", (event) => {
   if (event.target === opportunityDialog) {
     opportunityDialog.close();
@@ -1148,6 +1535,7 @@ async function initializeApp() {
     setAppStatus("The site couldn't start its services. Please refresh and try again.", true);
     loadSavedState();
     renderAll();
+    if (hasWebOrigin() && !hasDismissedAuthWelcome()) openAuthDialog();
     return;
   }
 
@@ -1161,28 +1549,41 @@ async function initializeApp() {
     setAuthStatus("Your sign-in session couldn't be restored. Please sign in again.", true);
   }
 
+  if (!currentUser && hasWebOrigin() && !hasDismissedAuthWelcome()) {
+    openAuthDialog();
+  }
+
   if (!hasWebOrigin()) {
     setAuthStatus(authOriginMessage, true);
   }
 
   try {
-    const { data, error } = await supabaseClient
-      .from("Oppurtunities")
-      .select("*")
-      .eq("is_approoved", true)
-      .order("title", { ascending: true });
-    if (error) throw error;
-    if (!Array.isArray(data)) {
+    const [communityResult, bigNameResult] = await Promise.all([
+      supabaseClient
+        .from("Oppurtunities")
+        .select("*")
+        .eq("is_approoved", true)
+        .order("title", { ascending: true }),
+      supabaseClient
+        .from("big_name_opps")
+        .select("*")
+        .eq("approved", true)
+        .order("organization", { ascending: true })
+    ]);
+    if (communityResult.error) throw communityResult.error;
+    if (bigNameResult.error) throw bigNameResult.error;
+    if (!Array.isArray(communityResult.data) || !Array.isArray(bigNameResult.data)) {
       throw new Error("Supabase returned an invalid opportunities response.");
     }
 
-    opportunities = data.map((row) => {
+    const communityOpportunities = communityResult.data.map((row) => {
       const category = row.category == null ? "" : String(row.category);
       const eventDate = row.event_date ?? row.eventDate;
       const rawHours = row.hours;
       const parsedHours = rawHours == null || rawHours === "" ? null : Number(rawHours);
       const opportunity = {
         id: row.id == null ? "" : String(row.id),
+        source: "opportunities",
         signupMode: row.signup_mode ?? row.signupMode ?? "organization",
         title: row.title ?? "",
         organization: row.organization ?? "Community listing",
@@ -1211,8 +1612,41 @@ async function initializeApp() {
       }
       return opportunity;
     });
+    const bigNameOpportunities = bigNameResult.data.map((row) => {
+      const cause = typeof row.cause === "string" && row.cause.trim()
+        ? row.cause.trim()
+        : "Community";
+      const organization = typeof row.organization === "string"
+        ? row.organization.trim()
+        : "";
+      if (row.id == null || !String(row.id) || !organization) {
+        throw new Error(`Supabase big-name opportunity "${row.id ?? "unknown"}" has missing or invalid fields.`);
+      }
+
+      return {
+        id: `big_name_opps:${String(row.id)}`,
+        source: "big_name_opps",
+        signupMode: "organization",
+        title: organization,
+        organization,
+        organizationType: "nonprofit",
+        category: getBigNameCategory(cause),
+        categoryLabel: cause,
+        hours: null,
+        commitment: "Check the official website for current daily shifts.",
+        location: row.location || "Location not provided",
+        zip: row.zip_code == null ? "" : String(row.zip_code),
+        latitude: null,
+        longitude: null,
+        ageRequirements: row.age_requirements ?? "",
+        description: row.what_they_usually_do ?? "",
+        details: "",
+        website: row.website ?? ""
+      };
+    });
+    opportunities = [...communityOpportunities, ...bigNameOpportunities];
   } catch (error) {
-    console.error("Could not load Supabase opportunities:", error);
+    console.error("Could not load Supabase opportunities from both tables:", error);
     setAppStatus("Opportunities couldn't be loaded. Please refresh and try again.", true);
   }
 
@@ -1220,4 +1654,6 @@ async function initializeApp() {
   renderAll();
 }
 
+initializeTheme();
+initializeHomeContent();
 initializeApp();
