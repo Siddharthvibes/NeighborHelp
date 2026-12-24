@@ -4054,3 +4054,255 @@ h2 {
     font-size: 2rem;
   }
 }
+
+.zip-search input {
+  width: 170px;
+  max-width: 170px;
+}
+
+.sidebar .brand-favicon {
+  display: block;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  object-fit: contain;
+  transition: width 220ms ease, flex-basis 220ms ease, opacity 160ms ease;
+}
+
+.sidebar .brand-wordmark {
+  width: auto;
+  height: 36px;
+  max-width: 0;
+  flex: 0 1 auto;
+  object-fit: contain;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-width 220ms ease, opacity 160ms ease;
+}
+
+.sidebar .brand-fallback {
+  display: none;
+}
+
+.sidebar:hover .brand,
+.sidebar:focus-within .brand {
+  gap: 0;
+}
+
+.sidebar:hover .brand-favicon,
+.sidebar:focus-within .brand-favicon {
+  width: 0;
+  flex-basis: 0;
+  opacity: 0;
+}
+
+.sidebar:hover .brand-wordmark,
+.sidebar:focus-within .brand-wordmark {
+  max-width: 175px;
+  opacity: 1;
+}
+
+.brand.has-image-failure .brand-favicon,
+.brand.has-image-failure .brand-wordmark {
+  display: none;
+}
+
+.brand.has-image-failure .brand-fallback {
+  display: block;
+  max-width: 175px;
+  opacity: 1;
+}
+
+.sidebar:hover .sidebar-location,
+.sidebar:focus-within .sidebar-location {
+  overflow: visible;
+}
+
+.sidebar:hover .sidebar-text,
+.sidebar:focus-within .sidebar-text {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.sidebar .sidebar-text {
+  max-width: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  line-height: 1.35;
+}
+
+.mobile-topbar-location {
+  max-width: 100%;
+  flex: 0 1 145px;
+  overflow: visible;
+  text-align: right;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.3;
+}
+
+.mobile-brand .brand-mark-image {
+  display: block;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  object-fit: contain;
+}
+
+.map-canvas {
+  position: relative;
+  overflow: visible;
+}
+
+.schematic-map {
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+.map-popup {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  width: min(250px, calc(100% - 24px));
+  gap: 5px;
+  padding: 11px 12px;
+  border: 1px solid #dce8df;
+  border-radius: 12px;
+  color: var(--ink);
+  background: #fff;
+  box-shadow: 0 8px 25px rgba(27, 55, 43, 0.2);
+  transform: translate(-50%, calc(-100% - 12px));
+}
+
+.map-popup[data-placement="below"] {
+  transform: translate(-50%, 12px);
+}
+
+.map-popup strong {
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.map-popup > span {
+  color: var(--muted);
+  font-size: 0.67rem;
+}
+
+.map-popup button {
+  justify-self: start;
+  margin-top: 3px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 7px;
+  color: #fff;
+  background: var(--primary);
+  font-size: 0.69rem;
+  font-weight: 750;
+}
+
+.map-popup button:hover {
+  background: var(--primary-hover);
+}
+
+.opportunity-card.is-map-highlighted {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px var(--focus-ring), var(--shadow-hover);
+}
+
+.map-card-button {
+  border: 0;
+  color: var(--primary);
+  background: transparent;
+  cursor: pointer;
+}
+
+.map-card-button:hover {
+  color: var(--primary-hover);
+  background: var(--bg-soft);
+}
+
+.footer-brand {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.footer-brand img {
+  display: block;
+  width: auto;
+  height: 34px;
+  max-width: 175px;
+  object-fit: contain;
+}
+
+.footer-brand .image-fallback,
+.auth-brand-icon .image-fallback {
+  display: none;
+}
+
+.footer-brand.has-image-failure img,
+.auth-brand-icon.has-image-failure img {
+  display: none;
+}
+
+.footer-brand.has-image-failure .image-fallback {
+  display: inline;
+  color: var(--primary);
+  font-weight: 750;
+}
+
+.auth-brand-icon {
+  display: grid;
+  min-height: 54px;
+  place-items: center;
+  margin: 0 auto 14px;
+}
+
+.auth-brand-icon img {
+  display: block;
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+}
+
+.auth-brand-icon.has-image-failure .image-fallback {
+  display: block;
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+@media (max-width: 760px) {
+  .zip-search input,
+  .discover-panel .zip-search input {
+    width: 100%;
+    max-width: none;
+  }
+
+  .sidebar .brand-wordmark {
+    max-width: 175px;
+    opacity: 1;
+  }
+
+  .sidebar .brand-favicon {
+    width: 0;
+    flex-basis: 0;
+    opacity: 0;
+  }
+
+  .sidebar .brand {
+    gap: 0;
+  }
+
+  .sidebar .sidebar-location {
+    overflow: visible;
+  }
+
+  .sidebar .sidebar-text {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+}

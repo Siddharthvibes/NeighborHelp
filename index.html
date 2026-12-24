@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Connect Greater Houston Area youth with local service opportunities and community organizations.">
   <title>ServiceConnect | Greater Houston Area Volunteer Opportunities</title>
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link rel="apple-touch-icon" href="./favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -19,8 +21,9 @@
     <button class="sidebar-scrim" id="sidebar-scrim" type="button" aria-label="Close navigation menu"></button>
     <aside class="sidebar" id="sidebar" aria-label="Main sidebar">
       <a class="brand" href="#" data-view-target="home" aria-label="ServiceConnect home">
-        <span class="brand-mark" aria-hidden="true">S</span>
-        <span class="brand-name">ServiceConnect</span>
+        <img class="brand-favicon" src="./favicon.png" alt="" aria-hidden="true">
+        <img class="brand-wordmark" src="./logo.png" alt="" aria-hidden="true">
+        <span class="brand-fallback">ServiceConnect</span>
       </a>
       <button class="sidebar-mobile-close" id="sidebar-mobile-close" type="button" aria-label="Close navigation menu">×</button>
 
@@ -121,10 +124,10 @@
           </svg>
         </button>
         <a class="brand mobile-brand" href="#" data-view-target="home" aria-label="ServiceConnect home">
-          <span class="brand-mark" aria-hidden="true">S</span>
+          <img class="brand-mark-image" src="./favicon.png" alt="" aria-hidden="true">
           <span>ServiceConnect</span>
         </a>
-        <span class="mobile-topbar-location">Greater Houston Area</span>
+        <span class="mobile-topbar-location">Greater Houston Area, TX</span>
       </header>
 
       <p class="app-status" id="app-status" role="status" aria-live="polite"></p>
@@ -278,7 +281,7 @@
           <form class="zip-search" id="zip-form">
             <label class="visually-hidden" for="visitor-zip">Greater Houston Area ZIP code</label>
             <input id="visitor-zip" type="text" inputmode="numeric" autocomplete="postal-code"
-              maxlength="5" placeholder="Houston-area ZIP" aria-describedby="zip-status">
+              maxlength="5" placeholder="ZIP (e.g. 77494)" aria-describedby="zip-status">
             <button type="submit">Find nearby</button>
           </form>
         </div>
@@ -396,7 +399,7 @@
             <div class="map-location-list" id="map-location-list" role="group" aria-label="Map locations"></div>
           </div>
         </div>
-        <p class="map-disclaimer">Illustrated local map; no map service or API is used. Pins use saved coordinates and are approximate. Directions open Google Maps; Katy Responds shares its exact project address after registration.</p>
+        <p class="map-disclaimer">Illustrated local map; ZIP pins use approximate centers, with OpenStreetMap lookup for other locations. Directions open Google Maps; Katy Responds shares its exact project address after registration.</p>
       </section>
 
       <section class="view-panel" id="view-post" data-view="post" aria-labelledby="post-title" hidden>
@@ -502,7 +505,10 @@
       </section>
 
       <footer class="main-footer">
-        <span>ServiceConnect</span>
+        <span class="footer-brand">
+          <img src="./logo.png" alt="ServiceConnect">
+          <span class="image-fallback">ServiceConnect</span>
+        </span>
         <span>Independent community project · Greater Houston Area, Texas</span>
       </footer>
     </main>
@@ -511,6 +517,10 @@
   <dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title" aria-describedby="auth-description">
     <div class="auth-dialog-content">
       <button class="auth-dialog-close" id="auth-dialog-close" type="button" aria-label="Close sign-in dialog">×</button>
+      <div class="auth-brand-icon">
+        <img src="./favicon.png" alt="" aria-hidden="true">
+        <span class="image-fallback">ServiceConnect</span>
+      </div>
       <p class="eyebrow">Welcome to ServiceConnect</p>
       <h2 id="auth-title">Neighbors helping neighbors</h2>
       <p class="auth-dialog-description" id="auth-description">Sign in to post an opportunity, or continue as a guest to explore and find ways to help.</p>

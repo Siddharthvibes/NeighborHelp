@@ -85,6 +85,37 @@ const authOriginMessage = "Open the ServiceConnect website in your browser to si
 const authWelcomeDismissedKey = "neighborhelp-auth-welcome-dismissed";
 const themeStorageKey = "neighborhelp-color-theme";
 const supportedThemes = new Set(["warm-editorial", "coastal-blue", "sage-cream", "midnight-editorial"]);
+const mapZipCoordinates = {
+  "77002": { latitude: 29.7566, longitude: -95.3653 },
+  "77007": { latitude: 29.7711, longitude: -95.4172 },
+  "77008": { latitude: 29.7983, longitude: -95.4142 },
+  "77019": { latitude: 29.7538, longitude: -95.4087 },
+  "77024": { latitude: 29.7767, longitude: -95.5236 },
+  "77027": { latitude: 29.7407, longitude: -95.4516 },
+  "77042": { latitude: 29.7444, longitude: -95.5621 },
+  "77055": { latitude: 29.7971, longitude: -95.4917 },
+  "77056": { latitude: 29.7498, longitude: -95.4677 },
+  "77057": { latitude: 29.7464, longitude: -95.4897 },
+  "77063": { latitude: 29.7287, longitude: -95.5222 },
+  "77070": { latitude: 29.9672, longitude: -95.5795 },
+  "77077": { latitude: 29.7468, longitude: -95.6064 },
+  "77079": { latitude: 29.7732, longitude: -95.6052 },
+  "77084": { latitude: 29.8261, longitude: -95.6563 },
+  "77094": { latitude: 29.7711, longitude: -95.6914 },
+  "77375": { latitude: 30.0875, longitude: -95.6212 },
+  "77377": { latitude: 30.0182, longitude: -95.6188 },
+  "77406": { latitude: 29.6387, longitude: -95.7775 },
+  "77407": { latitude: 29.6767, longitude: -95.7042 },
+  "77423": { latitude: 29.9034, longitude: -95.9306 },
+  "77429": { latitude: 29.9855, longitude: -95.6792 },
+  "77433": { latitude: 29.9005, longitude: -95.7132 },
+  "77441": { latitude: 29.6729, longitude: -95.9738 },
+  "77484": { latitude: 30.056, longitude: -95.926 },
+  ...zipCenters
+};
+const mapGeocodeCache = new Map();
+const mapGeocodeQueryCache = new Map();
+const attemptedMapGeocodes = new Set();
 
 let pendingOpportunities = [];
 let plannedShifts = new Map();
@@ -94,6 +125,10 @@ let currentUser = null;
 let selectedCategory = "all";
 let selectedMapCategory = "all";
 let selectedMapOpportunityId = "";
+let mapPopupOpportunityId = "";
+let mapFocusOpportunityId = "";
+let mapMarkerPositions = new Map();
+let mapGeocodeQueue = Promise.resolve();
 let visitorZip = "";
 let openOpportunityId = "";
 let officialWebsiteOpened = false;
@@ -128,6 +163,18 @@ function initializeHomeContent() {
     partnerSection.classList.add("is-visible");
     initializePartnerMarquee();
   }
+}
+
+function initializeBrandImages() {
+  document.querySelectorAll(".brand-favicon, .brand-wordmark, .brand-mark-image, .footer-brand img, .auth-brand-icon img")
+    .forEach((image) => {
+      const markImageFailure = () => {
+        image.closest(".brand")?.classList.add("has-image-failure");
+        image.closest(".footer-brand, .auth-brand-icon")?.classList.add("has-image-failure");
+      };
+      image.addEventListener("error", markImageFailure, { once: true });
+      if (image.complete && image.naturalWidth === 0) markImageFailure();
+    });
 }
 
 function setMobileMenuOpen(isOpen) {
@@ -531,6 +578,7 @@ function renderSummary() {
 function makeOpportunityCard(opportunity, isShift) {
   const card = document.createElement("article");
   card.className = "opportunity-card";
+  card.dataset.opportunityId = opportunity.id;
 
   const mainButton = document.createElement("button");
   mainButton.className = "card-main";
@@ -594,9 +642,21 @@ function makeOpportunityCard(opportunity, isShift) {
   mainButton.append(topLine, title, organization, facts, description, detailHint);
   card.append(mainButton);
 
-  if (isShift || opportunity.source === "big_name_opps") {
+  const hasLocation = typeof opportunity.location === "string"
+    && opportunity.location.trim()
+    && !/^(location not provided|n\/?a|unknown)$/i.test(opportunity.location.trim());
+  if (isShift || opportunity.source === "big_name_opps" || hasLocation) {
     const footer = document.createElement("div");
     footer.className = "card-footer";
+    if (hasLocation) {
+      const mapButton = document.createElement("button");
+      mapButton.className = "card-detail-link map-card-button";
+      mapButton.type = "button";
+      mapButton.textContent = "Show on map";
+      mapButton.setAttribute("aria-label", `Show ${opportunity.organization} on the map`);
+      mapButton.addEventListener("click", () => showOpportunityOnMap(opportunity.id));
+      footer.append(mapButton);
+    }
     if (opportunity.source === "big_name_opps"
       && opportunity.website
       && isSafeWebsite(opportunity.website)) {
@@ -790,28 +850,73 @@ function renderCalendar() {
   calendarEmpty.hidden = visibleShiftCount > 0;
 }
 
+function getOpportunityZip(opportunity) {
+  const text = `${opportunity.zip || ""} ${opportunity.location || ""}`;
+  const match = text.match(/\b\d{5}\b/);
+  return match ? match[0] : "";
+}
+
+function getOpportunityMapCoordinates(opportunity) {
+  if (Number.isFinite(opportunity.latitude) && Number.isFinite(opportunity.longitude)) {
+    return { latitude: opportunity.latitude, longitude: opportunity.longitude };
+  }
+
+  const zip = getOpportunityZip(opportunity);
+  return mapGeocodeCache.get(opportunity.id) || mapZipCoordinates[zip] || null;
+}
+
+function getMapPinOffsets(count) {
+  const offsets = [{ x: 0, y: 0 }];
+  let ring = 1;
+  while (offsets.length < count) {
+    const slotCount = ring * 6;
+    for (let slot = 0; slot < slotCount && offsets.length < count; slot += 1) {
+      const angle = (slot / slotCount) * Math.PI * 2;
+      offsets.push({
+        x: Math.cos(angle) * ring * 58,
+        y: Math.sin(angle) * ring * 58
+      });
+    }
+    ring += 1;
+  }
+  return offsets;
+}
+
 function renderMapLocations() {
   mapLocationList.replaceChildren();
   const allOpportunities = getAllOpportunities();
   const filteredOpportunities = allOpportunities.filter((opportunity) =>
     selectedMapCategory === "all" || opportunity.category === selectedMapCategory
   );
+  const coordinatesByOpportunity = new Map(allOpportunities.map((opportunity) => [
+    opportunity.id,
+    getOpportunityMapCoordinates(opportunity)
+  ]));
   const opportunitiesWithCoordinates = filteredOpportunities.filter(
-    (opportunity) => Number.isFinite(opportunity.latitude) && Number.isFinite(opportunity.longitude)
+    (opportunity) => coordinatesByOpportunity.get(opportunity.id)
   );
-  const coordinates = allOpportunities
-    .filter((opportunity) => Number.isFinite(opportunity.latitude) && Number.isFinite(opportunity.longitude))
-    .map((opportunity) => ({
-      latitude: opportunity.latitude,
-      longitude: opportunity.longitude
-    }));
-  const minLatitude = Math.min(...coordinates.map((point) => point.latitude)) - 0.025;
-  const maxLatitude = Math.max(...coordinates.map((point) => point.latitude)) + 0.025;
-  const minLongitude = Math.min(...coordinates.map((point) => point.longitude)) - 0.025;
-  const maxLongitude = Math.max(...coordinates.map((point) => point.longitude)) + 0.025;
+  const groupsByLocation = new Map();
+  allOpportunities.forEach((opportunity) => {
+    const coordinates = coordinatesByOpportunity.get(opportunity.id);
+    if (!coordinates) return;
+    const zip = getOpportunityZip(opportunity);
+    const groupKey = zip || `${coordinates.latitude.toFixed(5)},${coordinates.longitude.toFixed(5)}`;
+    if (!groupsByLocation.has(groupKey)) groupsByLocation.set(groupKey, []);
+    groupsByLocation.get(groupKey).push(opportunity);
+  });
+  const largestGroup = Math.max(1, ...Array.from(groupsByLocation.values(), (group) => group.length));
+  const maximumPinOffset = Math.max(
+    ...getMapPinOffsets(largestGroup).map((offset) => Math.hypot(offset.x, offset.y))
+  );
+  const coordinates = Array.from(coordinatesByOpportunity.values()).filter(Boolean);
+  const bounds = coordinates.length ? coordinates : [{ latitude: 29.76, longitude: -95.4 }];
+  const minLatitude = Math.min(...bounds.map((point) => point.latitude)) - 0.025;
+  const maxLatitude = Math.max(...bounds.map((point) => point.latitude)) + 0.025;
+  const minLongitude = Math.min(...bounds.map((point) => point.longitude)) - 0.025;
+  const maxLongitude = Math.max(...bounds.map((point) => point.longitude)) + 0.025;
   const mapWidth = 1000;
   const mapHeight = 620;
-  const inset = 80;
+  const inset = Math.min(220, 55 + maximumPinOffset);
   const svgNamespace = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(svgNamespace, "svg");
   svg.setAttribute("viewBox", `0 0 ${mapWidth} ${mapHeight}`);
@@ -909,20 +1014,33 @@ function renderMapLocations() {
     svg.append(note);
   }
 
-  const getPosition = (opportunity) => ({
-    x: inset + ((opportunity.longitude - minLongitude) / (maxLongitude - minLongitude)) * (mapWidth - inset * 2),
-    y: inset + ((maxLatitude - opportunity.latitude) / (maxLatitude - minLatitude)) * (mapHeight - inset * 2)
+  const getPosition = (point) => ({
+    x: inset + ((point.longitude - minLongitude) / (maxLongitude - minLongitude)) * (mapWidth - inset * 2),
+    y: inset + ((maxLatitude - point.latitude) / (maxLatitude - minLatitude)) * (mapHeight - inset * 2)
+  });
+  mapMarkerPositions = new Map();
+  groupsByLocation.forEach((group) => {
+    const offsets = getMapPinOffsets(group.length);
+    group.forEach((opportunity, index) => {
+      const point = getPosition(coordinatesByOpportunity.get(opportunity.id));
+      mapMarkerPositions.set(opportunity.id, {
+        x: point.x + offsets[index].x,
+        y: point.y + offsets[index].y
+      });
+    });
   });
 
   opportunitiesWithCoordinates.forEach((opportunity) => {
     const markerNumber = allOpportunities.indexOf(opportunity) + 1;
-    const { x, y } = getPosition(opportunity);
+    const { x, y } = mapMarkerPositions.get(opportunity.id);
     const markerLink = document.createElementNS(svgNamespace, "g");
     markerLink.setAttribute("role", "button");
     markerLink.setAttribute("tabindex", "0");
     markerLink.setAttribute("aria-label", `${markerNumber}. ${opportunity.title} at ${opportunity.organization}`);
     markerLink.setAttribute("aria-pressed", String(opportunity.id === selectedMapOpportunityId));
     markerLink.dataset.opportunityId = opportunity.id;
+    markerLink.dataset.mapX = x;
+    markerLink.dataset.mapY = y;
     markerLink.classList.add("map-marker-link");
     markerLink.classList.add(`category-${opportunity.category}`);
     markerLink.classList.toggle("is-selected", opportunity.id === selectedMapOpportunityId);
@@ -966,7 +1084,7 @@ function renderMapLocations() {
     const number = document.createElement("span");
     number.className = "map-legend-number";
     number.classList.add(`category-${opportunity.category}`);
-    number.textContent = Number.isFinite(opportunity.latitude) ? markerNumber : "•";
+    number.textContent = getOpportunityMapCoordinates(opportunity) ? markerNumber : "•";
     const organization = document.createElement("span");
     organization.className = "map-legend-organization";
     organization.textContent = opportunity.organization;
@@ -981,17 +1099,41 @@ function renderMapLocations() {
   });
 
   mapCanvas.replaceChildren(svg);
+  focusMapOnOpportunity(mapFocusOpportunityId);
   document.querySelector("#map-result-count").textContent =
     `${filteredOpportunities.length} ${filteredOpportunities.length === 1 ? "location" : "locations"}`;
   if (!filteredOpportunities.some((opportunity) => opportunity.id === selectedMapOpportunityId)) {
     selectedMapOpportunityId = filteredOpportunities.length ? filteredOpportunities[0].id : "";
+    mapPopupOpportunityId = "";
   }
   updateMapSelection();
 }
 
+function focusMapOnOpportunity(id) {
+  const svg = mapCanvas.querySelector(".schematic-map");
+  if (!svg) return;
+  const point = mapMarkerPositions.get(id);
+  if (!point) {
+    svg.setAttribute("viewBox", "0 0 1000 620");
+    return;
+  }
+
+  const viewWidth = 1000 / 1.65;
+  const viewHeight = 620 / 1.65;
+  const left = Math.max(0, Math.min(1000 - viewWidth, point.x - viewWidth / 2));
+  const top = Math.max(0, Math.min(620 - viewHeight, point.y - viewHeight / 2));
+  svg.setAttribute("viewBox", `${left} ${top} ${viewWidth} ${viewHeight}`);
+}
+
 function selectMapOpportunity(id) {
   selectedMapOpportunityId = id;
+  mapPopupOpportunityId = id;
+  mapFocusOpportunityId = mapMarkerPositions.has(id) ? id : "";
+  focusMapOnOpportunity(mapFocusOpportunityId);
   updateMapSelection();
+  const matchingLocation = Array.from(mapLocationList.querySelectorAll("[data-opportunity-id]"))
+    .find((item) => item.dataset.opportunityId === id);
+  matchingLocation?.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function updateMapSelection() {
@@ -1022,6 +1164,129 @@ function updateMapSelection() {
     mapDirectionsLink.removeAttribute("href");
     mapDirectionsLink.hidden = true;
   }
+
+  mapCanvas.querySelector(".map-popup")?.remove();
+  if (mapPopupOpportunityId !== opportunity.id || !mapMarkerPositions.has(opportunity.id)) return;
+  const popup = document.createElement("div");
+  popup.className = "map-popup";
+  popup.setAttribute("role", "dialog");
+  popup.setAttribute("aria-label", `${opportunity.organization} map location`);
+  const organization = document.createElement("strong");
+  organization.textContent = opportunity.organization;
+  const cause = document.createElement("span");
+  cause.textContent = opportunity.categoryLabel;
+  const viewCard = document.createElement("button");
+  viewCard.type = "button";
+  viewCard.textContent = "View Card";
+  viewCard.addEventListener("click", () => showOpportunityCard(opportunity.id));
+  popup.append(organization, cause, viewCard);
+  mapCanvas.append(popup);
+  const svg = mapCanvas.querySelector(".schematic-map");
+  const viewBox = svg.viewBox.baseVal;
+  const point = mapMarkerPositions.get(opportunity.id);
+  const svgBounds = svg.getBoundingClientRect();
+  const canvasBounds = mapCanvas.getBoundingClientRect();
+  const scale = Math.min(svgBounds.width / viewBox.width, svgBounds.height / viewBox.height);
+  const renderedWidth = viewBox.width * scale;
+  const renderedHeight = viewBox.height * scale;
+  const x = svgBounds.left - canvasBounds.left
+    + (svgBounds.width - renderedWidth) / 2
+    + (point.x - viewBox.x) * scale;
+  const y = svgBounds.top - canvasBounds.top
+    + (svgBounds.height - renderedHeight) / 2
+    + (point.y - viewBox.y) * scale;
+  const halfPopupWidth = popup.getBoundingClientRect().width / 2;
+  popup.style.left = `${Math.max(halfPopupWidth + 8, Math.min(canvasBounds.width - halfPopupWidth - 8, x))}px`;
+  popup.style.top = `${y}px`;
+  popup.dataset.placement = (point.y - viewBox.y) / viewBox.height < 0.22 ? "below" : "above";
+}
+
+function showOpportunityOnMap(id) {
+  selectedMapOpportunityId = id;
+  mapPopupOpportunityId = id;
+  mapFocusOpportunityId = id;
+  selectedMapCategory = "all";
+  mapCategoryFilter.value = "all";
+  switchView("map");
+  renderMapLocations();
+  mapCanvas.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function showOpportunityCard(id) {
+  const opportunity = findOpportunity(id);
+  if (!opportunity) return;
+  searchInput.value = "";
+  selectedCategory = "all";
+  categoryFilters.querySelectorAll("[data-category]").forEach((button) => {
+    const isSelected = button.dataset.category === "all";
+    button.classList.toggle("is-selected", isSelected);
+    button.setAttribute("aria-pressed", String(isSelected));
+  });
+  renderDiscover();
+  switchView("discover");
+  const card = Array.from(opportunityList.querySelectorAll("[data-opportunity-id]"))
+    .find((item) => item.dataset.opportunityId === id);
+  if (!card) return;
+  card.classList.add("is-map-highlighted");
+  card.scrollIntoView({ behavior: "smooth", block: "center" });
+  card.querySelector(".card-main").focus({ preventScroll: true });
+  window.setTimeout(() => card.classList.remove("is-map-highlighted"), 2400);
+}
+
+function resolveMissingMapCoordinates() {
+  mapGeocodeQueue = mapGeocodeQueue.then(async () => {
+    const pending = getAllOpportunities().filter((opportunity) => {
+      if (getOpportunityMapCoordinates(opportunity) || attemptedMapGeocodes.has(opportunity.id)) {
+        return false;
+      }
+      const location = String(opportunity.location || "").trim();
+      return location && !/^(location not provided|n\/?a|unknown)$/i.test(location);
+    });
+
+    for (const opportunity of pending) {
+      attemptedMapGeocodes.add(opportunity.id);
+      const zip = getOpportunityZip(opportunity);
+      const query = zip
+        ? `${zip}, Texas, USA`
+        : `${opportunity.location}, Houston, Texas, USA`;
+      if (mapGeocodeQueryCache.has(query)) {
+        const cachedCoordinates = mapGeocodeQueryCache.get(query);
+        if (cachedCoordinates) {
+          mapGeocodeCache.set(opportunity.id, cachedCoordinates);
+          renderMapLocations();
+        }
+        continue;
+      }
+      const url = new URL("https://nominatim.openstreetmap.org/search");
+      url.searchParams.set("format", "jsonv2");
+      url.searchParams.set("limit", "1");
+      url.searchParams.set("countrycodes", "us");
+      url.searchParams.set("q", query);
+
+      try {
+        const response = await fetch(url, { headers: { "Accept-Language": "en" } });
+        if (!response.ok) throw new Error(`Nominatim returned HTTP ${response.status}.`);
+        const results = await response.json();
+        if (!Array.isArray(results)) throw new Error("Nominatim returned an invalid location response.");
+        const latitude = Number(results[0]?.lat);
+        const longitude = Number(results[0]?.lon);
+        if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+          const coordinates = { latitude, longitude };
+          mapGeocodeQueryCache.set(query, coordinates);
+          mapGeocodeCache.set(opportunity.id, coordinates);
+          renderMapLocations();
+        } else {
+          mapGeocodeQueryCache.set(query, null);
+        }
+      } catch (error) {
+        console.warn(`Could not find map coordinates for ${opportunity.organization}:`, error);
+      }
+      if (pending[pending.length - 1] !== opportunity) {
+        await new Promise((resolve) => window.setTimeout(resolve, 1100));
+      }
+    }
+  });
+  return mapGeocodeQueue;
 }
 
 function renderPendingSubmissions() {
@@ -1250,6 +1515,8 @@ window.addEventListener("resize", () => {
 
 mapCategoryFilter.addEventListener("change", () => {
   selectedMapCategory = mapCategoryFilter.value;
+  mapFocusOpportunityId = "";
+  mapPopupOpportunityId = "";
   renderMapLocations();
 });
 
@@ -1535,6 +1802,7 @@ async function initializeApp() {
     setAppStatus("The site couldn't start its services. Please refresh and try again.", true);
     loadSavedState();
     renderAll();
+    initializeBrandImages();
     if (hasWebOrigin() && !hasDismissedAuthWelcome()) openAuthDialog();
     return;
   }
@@ -1652,6 +1920,8 @@ async function initializeApp() {
 
   loadSavedState();
   renderAll();
+  initializeBrandImages();
+  resolveMissingMapCoordinates();
 }
 
 initializeTheme();
