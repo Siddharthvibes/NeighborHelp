@@ -602,6 +602,15 @@ function makeOpportunityCard(opportunity, isShift) {
       ? "ServiceConnect-managed"
       : "Community listing";
   topLine.append(category, signupType);
+  const ageReq = String(opportunity.ageRequirements || "");
+  const teenMatch = ageReq.match(/(\d+)/);
+  const minAge = teenMatch ? parseInt(teenMatch[1], 10) : null;
+  if ((minAge !== null && minAge <= 17) || /high school/i.test(ageReq)) {
+    const badge = document.createElement("span");
+    badge.className = "teen-friendly-badge";
+    badge.textContent = minAge !== null ? `Teen-Friendly (Ages ${minAge}+)` : "Teen-Friendly";
+    topLine.append(badge);
+  }
 
   if (visitorZip && opportunity.zip && zipCenters[opportunity.zip]) {
     const distance = document.createElement("span");
@@ -681,9 +690,74 @@ function makeOpportunityCard(opportunity, isShift) {
       const directionsLink = makeDirectionsLink(opportunity, "shift-directions-link");
       if (directionsLink) footer.append(directionsLink);
       footer.append(removeButton);
+      const logHours = document.createElement("div");
+      logHours.className = "log-hours";
+      const hoursInput = document.createElement("input");
+      hoursInput.type = "number"; hoursInput.min = "0"; hoursInput.step = "0.5"; hoursInput.placeholder = "Hours";
+      const dateInput = document.createElement("input");
+      dateInput.type = "date";
+      const completedToggle = document.createElement("label");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      completedToggle.append(cb, document.createTextNode(" Mark Completed"));
+      const saveBtn = document.createElement("button");
+      saveBtn.type = "button"; saveBtn.textContent = "Log Hours";
+      saveBtn.addEventListener("click", () => {
+        const key = "shiftLog_" + opportunity.id;
+        const logs = JSON.parse(localStorage.getItem(key) || "[]");
+        logs.push({ hours: parseFloat(hoursInput.value) || 0, date: dateInput.value, completed: cb.checked });
+        localStorage.setItem(key, JSON.stringify(logs));
+        renderServiceGoal();
+      });
+      logHours.append(hoursInput, dateInput, completedToggle, saveBtn);
+      card.append(logHours);
     }
     card.append(footer);
   }
+
+  const tipsDrawer = document.createElement("details");
+  tipsDrawer.className = "student-tips";
+  const summary = document.createElement("summary");
+  summary.textContent = "Student Tips";
+  tipsDrawer.append(summary);
+  const tipsList = document.createElement("div");
+  tipsList.className = "tips-list";
+  tipsDrawer.append(tipsList);
+  const tipForm = document.createElement("form");
+  tipForm.className = "tip-form";
+  tipForm.innerHTML = '<input type="text" placeholder="Your name (optional)" maxlength="60" class="tip-author"><textarea placeholder="One sentence tip (max 220 chars)" maxlength="220" class="tip-text" required></textarea><button type="submit">Submit tip</button>';
+  tipsDrawer.append(tipForm);
+  const confirm = document.createElement("div");
+  confirm.className = "tip-confirmation";
+  confirm.hidden = true;
+  confirm.textContent = "Thanks! Your tip has been submitted and will appear once approved by our team.";
+  tipsDrawer.append(confirm);
+  tipForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const author = tipForm.querySelector(".tip-author").value.trim();
+    const text = tipForm.querySelector(".tip-text").value.trim();
+    if (!text) return;
+    if (supabaseClient) {
+      try {
+        await supabaseClient.from("student_tips").insert({ opportunity_id: opportunity.id, author_name: author || null, tip_text: text, status: "pending" });
+      } catch (err) { console.error(err); }
+    }
+    tipForm.reset();
+    confirm.hidden = false;
+  });
+  (async () => {
+    if (!supabaseClient) return;
+    try {
+      const { data } = await supabaseClient.from("student_tips").select("*").eq("opportunity_id", opportunity.id).eq("status", "approved");
+      (data || []).forEach((t) => {
+        const item = document.createElement("div");
+        item.className = "tip-item";
+        item.textContent = (t.author_name ? t.author_name + ": " : "") + t.tip_text;
+        tipsList.append(item);
+      });
+    } catch (err) { /* table may not exist */ }
+  })();
+  card.append(tipsDrawer);
 
   return card;
 }
@@ -1927,3 +2001,5 @@ async function initializeApp() {
 initializeTheme();
 initializeHomeContent();
 initializeApp();
+
+function getGoalKey(){const u=(window.currentUserEmail||'guest');return 'serviceGoalTarget_'+u;}function getGoalTarget(){return parseFloat(localStorage.getItem(getGoalKey()))||25;}function setGoalTarget(v){localStorage.setItem(getGoalKey(),String(v));}function getCompletedHours(){let total=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('shiftLog_')){try{JSON.parse(localStorage.getItem(k)).forEach(x=>{if(x.completed)total+=x.hours||0;});}catch(e){}}}return total;}function renderServiceGoal(){const target=getGoalTarget();const completed=getCompletedHours();const pct=target?Math.min(100,(completed/target)*100):0;const el=document.getElementById('service-goal-progress-text');if(el)el.textContent=completed.toFixed(1)+' / '+target+' hrs ('+pct.toFixed(0)+'%)';const fill=document.getElementById('service-goal-fill');if(fill)fill.style.width=pct+'%';const upcoming=document.getElementById('service-goal-upcoming');if(upcoming)upcoming.textContent=plannedShifts.size+' upcoming saved shifts';const input=document.getElementById('service-goal-target');if(input)input.value=target;}document.addEventListener('DOMContentLoaded',()=>{renderServiceGoal();const input=document.getElementById('service-goal-target');if(input){input.addEventListener('change',()=>{setGoalTarget(parseFloat(input.value)||25);renderServiceGoal();});}document.querySelectorAll('.preset-pill').forEach(b=>{b.addEventListener('click',()=>{const h=parseFloat(b.dataset.hours);setGoalTarget(h);const inp=document.getElementById('service-goal-target');if(inp)inp.value=h;renderServiceGoal();});});});
